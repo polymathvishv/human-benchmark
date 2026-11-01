@@ -140,6 +140,51 @@ export default function About() {
                 automation.
               </p>
             </div>
+            <div className={styles.testCard}>
+              <h3 className={styles.testCardTitle}>🎧 Audio Reaction Time</h3>
+              <p className={styles.testCardText}>
+                Evaluates pure auditory sensorimotor response speed to an instant 880Hz tone. Because cochlear
+                transduction reaches auditory cortex in only ~4 synapses, auditory RT is consistently 30–50ms
+                faster than visual reflexes.
+              </p>
+            </div>
+            <div className={styles.testCard}>
+              <h3 className={styles.testCardTitle}>🔀 Choice Reaction Time</h3>
+              <p className={styles.testCardText}>
+                Measures decision overhead across 4 stimulus options governed by Hick's Law. Separates simple
+                reflex transmission from the central cognitive cost of stimulus discrimination and response selection.
+              </p>
+            </div>
+            <div className={styles.testCard}>
+              <h3 className={styles.testCardTitle}>🎨 Stroop Effect Test</h3>
+              <p className={styles.testCardText}>
+                Assesses executive inhibition and selective attention. Quantifies your Anterior Cingulate Cortex (ACC)
+                latency penalty when suppressing the automatic, overlearned impulse to read conflicting font words.
+              </p>
+            </div>
+            <div className={styles.testCard}>
+              <h3 className={styles.testCardTitle}>🧱 Corsi Block-Tapping</h3>
+              <p className={styles.testCardText}>
+                The clinical neuropsychological gold standard for visuospatial memory span. An asymmetric 9-block
+                board defeats verbal numbering heuristics, measuring pure dorsal-stream spatial storage (Forward Span)
+                and prefrontal executive manipulation (Backward Span).
+              </p>
+            </div>
+            <div className={styles.testCard}>
+              <h3 className={styles.testCardTitle}>🔲 Dual N-Back</h3>
+              <p className={styles.testCardText}>
+                The landmark multi-modal training task evaluated by Jaeggi et al. (2008). Simultaneously taxes the
+                Visuospatial Sketchpad and Phonological Loop, driving frontoparietal neuroplasticity and fluid reasoning.
+              </p>
+            </div>
+            <div className={styles.testCard}>
+              <h3 className={styles.testCardTitle}>👁️ Schulte Table Test</h3>
+              <p className={styles.testCardText}>
+                Devised by Walter Schulte (1962) to measure visual search speed, peripheral awareness, and mental
+                endurance. Widely adopted for pilot selection and speed-reading training by training peripheral gaze
+                and minimizing unnecessary saccadic eye movements across a 5x5 numerical matrix.
+              </p>
+            </div>
           </div>
 
           <h2 className={styles.subheading}>How Scores and Percentiles Work</h2>

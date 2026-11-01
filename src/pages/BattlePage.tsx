@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   Swords, Zap, Grid3x3, Target, Hash, MessageSquare,
-  Smile, Layers, Keyboard, Smartphone, Users, Clock, Trophy, Headphones, GitFork, Palette, Boxes, Binary
+  Smile, Layers, Keyboard, Smartphone, Users, Clock, Trophy, Headphones, GitFork, Palette, Boxes, Binary, Eye
 } from 'lucide-react';
 import { createBattleRoom } from '../services/battleService';
 import SEO from '../components/SEO';
@@ -20,6 +20,7 @@ const TESTS = [
   { id: 'visual-memory', name: 'Visual Memory', emoji: '👁', path: '/visual-memory', icon: Layers, time: '~3 min' },
   { id: 'corsi-block-test', name: 'Corsi Block-Tapping', emoji: '🧱', path: '/corsi-block-test', icon: Boxes, time: '~2 min' },
   { id: 'dual-n-back', name: 'Dual N-Back', emoji: '🔲', path: '/dual-n-back', icon: Binary, time: '~2 min' },
+  { id: 'schulte-table', name: 'Schulte Table', emoji: '👁️', path: '/schulte-table', icon: Eye, time: '~30 sec' },
   { id: 'number-memory', name: 'Number Memory', emoji: '🔢', path: '/number-memory', icon: Hash, time: '~2 min' },
   { id: 'verbal-memory', name: 'Verbal Memory', emoji: '📝', path: '/verbal-memory', icon: MessageSquare, time: '~3 min' },
   { id: 'chimp-test', name: 'Chimp Test', emoji: '🐒', path: '/chimp-test', icon: Smile, time: '~2 min' },
@@ -89,7 +90,7 @@ export default function BattlePage() {
     <>
       <SEO
         title="Cognitive Test Battles — Challenge Friends | Human Benchmark"
-        description="Create a free battle room, pick from 9 cognitive tests, and challenge up to 10 friends. Live leaderboard, no account required."
+        description="Create a free battle room, pick from 15 cognitive tests, and challenge up to 10 friends. Live leaderboard, no account required."
         canonical="https://humanbenchmark.in/battle"
         jsonLd={schema}
       />

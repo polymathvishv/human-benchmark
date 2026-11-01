@@ -1,0 +1,648 @@
+/* SchulteTable.module.css */
+
+.container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* ── Pre-test Start Screen ── */
+.startScreen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1.5rem;
+  width: 100%;
+  max-width: 640px;
+  padding: 2rem 1.5rem;
+  margin: 0 auto;
+  box-sizing: border-box;
+  animation: fadeIn 0.3s ease;
+}
+
+.iconWrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 80px;
+  height: 80px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.2), rgba(14, 165, 233, 0.08));
+  border: 1px solid rgba(6, 182, 212, 0.3);
+  color: #06b6d4;
+  box-shadow: 0 8px 24px rgba(6, 182, 212, 0.25);
+}
+
+.startScreen h2 {
+  font-size: clamp(1.75rem, 5vw, 2.5rem);
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--text-color, #ffffff);
+  margin: 0;
+}
+
+.startScreen p {
+  font-size: clamp(0.95rem, 3.5vw, 1.15rem);
+  color: var(--text-muted, #94a3b8);
+  max-width: 540px;
+  line-height: 1.6;
+  margin: 0;
+}
+
+/* Difficulty Selector */
+.optionSection {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 520px;
+}
+
+.optionLabel {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted, #94a3b8);
+  text-align: left;
+}
+
+.tabsRow {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+  width: 100%;
+  background: rgba(15, 23, 42, 0.6);
+  padding: 0.4rem;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-sizing: border-box;
+}
+
+.tabBtn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.75rem 0.5rem;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted, #94a3b8);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: center;
+}
+
+.tabBtn:hover:not(.tabBtnActive) {
+  background: rgba(255, 255, 255, 0.04);
+  color: #ffffff;
+}
+
+.tabBtnActive {
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.25), rgba(14, 165, 233, 0.2));
+  border-color: rgba(6, 182, 212, 0.5);
+  color: #38bdf8;
+  box-shadow: 0 4px 16px rgba(6, 182, 212, 0.2);
+}
+
+.tabBtnTitle {
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.tabBtnDesc {
+  font-size: 0.7rem;
+  opacity: 0.85;
+}
+
+/* Feature Toggles Row */
+.togglesContainer {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 520px;
+  box-sizing: border-box;
+}
+
+.toggleCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  user-select: none;
+  text-align: left;
+}
+
+.toggleCard:hover {
+  background: rgba(15, 23, 42, 0.85);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.toggleCardActive {
+  border-color: rgba(6, 182, 212, 0.4);
+  background: rgba(6, 182, 212, 0.08);
+}
+
+.toggleInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.toggleTitle {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.toggleDesc {
+  font-size: 0.7rem;
+  color: var(--text-muted, #94a3b8);
+}
+
+.toggleSwitch {
+  width: 38px;
+  height: 22px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.2);
+  position: relative;
+  transition: background 0.2s ease;
+  flex-shrink: 0;
+}
+
+.toggleSwitchActive {
+  background: #06b6d4;
+}
+
+.toggleThumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  transition: transform 0.2s ease;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.toggleThumbActive {
+  transform: translateX(16px);
+}
+
+/* Start Button */
+.startBtn {
+  background: linear-gradient(135deg, #06b6d4, #0284c7);
+  color: #ffffff;
+  padding: 0.85rem 2.75rem;
+  border-radius: 9999px;
+  font-size: 1.1rem;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 4px 18px rgba(6, 182, 212, 0.45);
+  margin-top: 0.5rem;
+}
+
+.startBtn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 24px rgba(6, 182, 212, 0.6);
+  filter: brightness(1.1);
+}
+
+.startBtn:active {
+  transform: translateY(1px);
+}
+
+/* ── Active Gameplay Stage ── */
+.playArea {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 1rem 1rem 2rem;
+  box-sizing: border-box;
+}
+
+/* HUD Header */
+.hudHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: 1rem;
+  padding: 0.5rem 0.25rem;
+  box-sizing: border-box;
+}
+
+.hudGroup {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.hudTargetBadge {
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.25), rgba(14, 165, 233, 0.15));
+  border: 1.5px solid rgba(6, 182, 212, 0.5);
+  border-radius: 9999px;
+  padding: 0.4rem 1rem;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #38bdf8;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  box-shadow: 0 2px 10px rgba(6, 182, 212, 0.2);
+}
+
+.hudTimerBadge {
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 9999px;
+  padding: 0.4rem 0.9rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #f8fafc;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.hudMistakesBadge {
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 9999px;
+  padding: 0.4rem 0.85rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-muted, #cbd5e1);
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.hudMistakesError {
+  color: #f87171;
+  border-color: rgba(239, 68, 68, 0.4);
+  background: rgba(239, 68, 68, 0.1);
+}
+
+/* ── Schulte Table Grid Area ── */
+.tableContainer {
+  position: relative;
+  width: 100%;
+  max-width: 500px;
+  aspect-ratio: 1 / 1;
+  background: rgba(15, 23, 42, 0.7);
+  padding: 0.85rem;
+  border-radius: 22px;
+  border: 1.5px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 16px 40px -10px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  box-sizing: border-box;
+  margin-bottom: 1.25rem;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.grid {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  gap: 0.5rem;
+}
+
+.grid4 {
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(4, 1fr);
+}
+
+.grid5 {
+  grid-template-columns: repeat(5, 1fr);
+  grid-template-rows: repeat(5, 1fr);
+}
+
+.grid6 {
+  grid-template-columns: repeat(6, 1fr);
+  grid-template-rows: repeat(6, 1fr);
+}
+
+/* Center Fixation Dot */
+.centerFixationDot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #f43f5e;
+  border: 2px solid #ffffff;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 10;
+  box-shadow: 0 0 12px rgba(244, 63, 94, 0.9), 0 0 4px #ffffff;
+  animation: dotPulse 1.5s ease-in-out infinite alternate;
+}
+
+@keyframes dotPulse {
+  from { transform: translate(-50%, -50%) scale(0.9); opacity: 0.85; }
+  to { transform: translate(-50%, -50%) scale(1.15); opacity: 1; }
+}
+
+/* ── Individual Grid Tile ── */
+.tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    0 4px 0 #020617,
+    0 6px 14px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  cursor: pointer;
+  outline: none;
+  font-weight: 800;
+  color: #ffffff;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.grid4 .tile {
+  font-size: clamp(1.4rem, 4.5vw, 2.2rem);
+}
+
+.grid5 .tile {
+  font-size: clamp(1.2rem, 3.8vw, 1.85rem);
+}
+
+.grid6 .tile {
+  font-size: clamp(1rem, 3.2vw, 1.5rem);
+}
+
+.tile:hover:not(:disabled) {
+  filter: brightness(1.18);
+  transform: translateY(-2px);
+  border-color: rgba(6, 182, 212, 0.4);
+}
+
+.tile:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #020617;
+}
+
+.tile:disabled {
+  cursor: default;
+}
+
+/* Flash feedback */
+.tileSuccess {
+  background: linear-gradient(145deg, #10b981 0%, #059669 100%) !important;
+  border-color: #6ee7b7 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 20px rgba(16, 185, 129, 0.7) !important;
+  transform: scale(0.96);
+}
+
+.tileError {
+  background: linear-gradient(145deg, #ef4444 0%, #dc2626 100%) !important;
+  border-color: #fca5a5 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 20px rgba(239, 68, 68, 0.8) !important;
+  animation: shake 0.25s ease;
+}
+
+/* Cleared tile in Ghost/Memory mode */
+.tileClearedGhost {
+  opacity: 0.12;
+  background: rgba(15, 23, 42, 0.5) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  color: transparent !important;
+  pointer-events: none;
+}
+
+/* ── Results Screen Styling (Matching Stroop Test Scorecard) ── */
+.statsRow {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.75rem;
+  width: 100%;
+  margin: 1.5rem 0 1rem;
+}
+
+.statCard {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 1rem 0.65rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  text-align: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.statValue {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+}
+
+.statLabel {
+  font-size: 0.72rem;
+  color: #64748b;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.statTime {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+.statTime .statValue {
+  color: #15803d;
+}
+
+.statPace {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+}
+.statPace .statValue {
+  color: #1d4ed8;
+}
+
+.statMistakes {
+  background: #fffbeb;
+  border-color: #fde68a;
+}
+.statMistakes .statValue {
+  color: #b45309;
+}
+
+.statPercentile {
+  background: #faf5ff;
+  border-color: #e9d5ff;
+}
+.statPercentile .statValue {
+  color: #7e22ce;
+}
+
+/* ── Neuroscience Breakdown Card (Matching Stroop ACC Card) ── */
+.neuroCard {
+  width: 100%;
+  box-sizing: border-box;
+  background: #ffffff;
+  border: 1.5px solid #bae6fd;
+  border-radius: 14px;
+  padding: 1.25rem 1.25rem;
+  margin-bottom: 1.25rem;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  box-shadow: 0 4px 16px rgba(6, 182, 212, 0.08);
+}
+
+.neuroHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #e0f2fe;
+}
+
+.neuroTitle {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #0369a1 !important;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.neuroTitle span {
+  color: #0369a1 !important;
+}
+
+.neuroBadge {
+  background: #f0f9ff;
+  color: #0284c7 !important;
+  border: 1.5px solid #7dd3fc;
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.neuroGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+  background: #f8fafc;
+  padding: 0.9rem;
+  border-radius: 10px;
+  border: 1.5px solid #e2e8f0;
+}
+
+.neuroMetric {
+  display: flex;
+  flex-direction: column;
+}
+
+.neuroMetricLabel {
+  font-size: 0.7rem;
+  color: #334155 !important;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.2rem;
+}
+
+.neuroMetricValue {
+  font-size: 1.25rem;
+  font-weight: 900;
+  color: #0f172a;
+  margin-top: 0.1rem;
+}
+
+.neuroExplanation {
+  font-size: 0.875rem;
+  color: #1e293b !important;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.neuroExplanation strong {
+  color: #0f172a !important;
+  font-weight: 800;
+}
+
+/* ── Keyframes ── */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Mobile Responsive ── */
+@media (max-width: 640px) {
+  .playArea {
+    padding: 0.75rem 0.5rem 1.5rem;
+  }
+
+  .tableContainer {
+    max-width: 360px;
+    padding: 0.65rem;
+    border-radius: 18px;
+  }
+
+  .grid {
+    gap: 0.35rem;
+  }
+
+  .togglesContainer {
+    grid-template-columns: 1fr;
+  }
+
+  .statsRow {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .neuroGrid {
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+  }
+}

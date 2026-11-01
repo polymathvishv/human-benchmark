@@ -363,5 +363,32 @@ export const GAME_FAQS: Record<string, GameFaq[]> = {
       question: 'How often should I practice Dual N-Back to see results?',
       answer: 'Cognitive neuroscience research recommends practicing Dual N-Back for 20 to 25 minutes per day, 4 to 5 days per week, over a period of 4 to 6 weeks. Consistent practice stimulates activity-dependent synaptic plasticity, strengthens frontoparietal myelination, and expands working memory capacity.'
     }
+  ],
+
+  'schulte-table': [
+    {
+      question: 'What is a Schulte Table and what cognitive skills does it test?',
+      answer: 'A Schulte Table is a standardized 5x5 grid of randomly distributed numbers from 1 to 25 developed in 1962 by German psychiatrist Walter Schulte. It tests and trains peripheral vision angle, visual search velocity, attention switching, and mental endurance. It is used internationally in speed reading, aviation, esports, and neuropsychological diagnostics.'
+    },
+    {
+      question: 'What is a good score on a 5x5 Schulte Table?',
+      answer: 'For a standard 5x5 Schulte Table, a completion time under 12 seconds represents elite performance (top 1%, common among speed readers and pilots). Times between 12 and 16 seconds place you in the top 15% (fast/superior), 16 to 22 seconds is average for healthy adults, and scores over 30 seconds indicate developing visual search skills.'
+    },
+    {
+      question: 'What is the correct technique for completing a Schulte Table?',
+      answer: 'The proper technique is to keep your eyes locked on the center fixation dot without shifting your gaze horizontally across rows. Instead of jumping from cell to cell with slow 200ms ocular saccades, expand your peripheral awareness outward to spot upcoming numbers in your parafoveal field while maintaining a steady center gaze.'
+    },
+    {
+      question: 'Why do speed readers and pilots train with Schulte Tables?',
+      answer: 'Traditional reading involves narrow foveal vision with frequent regressions and slow eye jumps. Schulte Table training expands parafoveal visual span from 1–2 words to entire lines or sentences, allowing speed readers and aviators to absorb comprehensive text blocks and cockpit instrument arrays in a single fixation.'
+    },
+    {
+      question: 'Does caffeine and L-Theanine improve Schulte Table completion speed?',
+      answer: 'Yes. Clinical studies demonstrate that pairing 40mg natural caffeine with 60mg L-Theanine improves Schulte Table search speed by 13.33% and Stroop Test high-attention reaction speed by 16.09%. The synergy pairs caffeine\'s adenosine-blocking vigilance with L-Theanine\'s calming 8–12 Hz alpha brainwave generation, reducing visual search jitter.'
+    },
+    {
+      question: 'How does the difficulty differ between 4x4, 5x5, and 6x6 Schulte Tables?',
+      answer: 'A 4x4 grid contains 16 tiles and takes 6 to 10 seconds for average adults, ideal for beginners learning peripheral gaze. The 5x5 grid contains 25 tiles and is the international clinical benchmark (16–22s norm). The 6x6 grid contains 36 tiles and takes 28 to 40 seconds, demanding high sustained attentional stamina across a broader visual angle.'
+    }
   ]
 };

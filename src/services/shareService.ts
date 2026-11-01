@@ -46,6 +46,9 @@ export const getShareMessage = (config: ShareConfig): string => {
     case 'dual-n-back':
       return `🔲 I scored ${score}${unit} on the Dual N-Back Test! ${rankText}\nCan your working memory handle two sensory streams?\n${url}`;
 
+    case 'schulte-table':
+      return `👁️ I completed the 5x5 Schulte Table in ${score}${unit}! ${rankText}\nHow fast is your peripheral visual search?\n${url}`;
+
     default:
       return `🏆 I scored ${score}${unit ? ` ${unit}` : ''} in ${gameName}! ${rankText}\nPlay now on Human Benchmark:\n${url}`;
   }
@@ -91,6 +94,7 @@ const GAME_DISTRIBUTIONS: Record<string, { mean: number; stdDev: number; isLower
   'visual-memory': { mean: 9.5, stdDev: 2.3, isLowerBetter: false },
   'corsi-block-test': { mean: 5.6, stdDev: 1.3, isLowerBetter: false },
   'dual-n-back': { mean: 265, stdDev: 42, isLowerBetter: false },
+  'schulte-table': { mean: 20.0, stdDev: 4.2, isLowerBetter: true },
 };
 
 /**
@@ -135,6 +139,7 @@ export const getScoreCardShareMessage = (items: ScoreCardItem[], overallPercenti
     'visual-memory': '👁️',
     'corsi-block-test': '🧱',
     'dual-n-back': '🔲',
+    'schulte-table': '👁️',
     'typing': '⌨️',
     'mobile-typing': '📱',
   };

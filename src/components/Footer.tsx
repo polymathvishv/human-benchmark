@@ -14,12 +14,16 @@ export default function Footer() {
             <div className={styles.linkGroup}>
               <span className={styles.linkGroupLabel}>Cognitive Tests</span>
               <Link to="/reaction-time" className={styles.link}>Reaction Time</Link>
+              <Link to="/choice-reaction-time" className={styles.link}>Choice Reaction</Link>
+              <Link to="/stroop-test" className={styles.link}>Stroop Test</Link>
+              <Link to="/corsi-block-test" className={styles.link}>Corsi Block</Link>
+              <Link to="/dual-n-back" className={styles.link}>Dual N-Back</Link>
+              <Link to="/schulte-table" className={styles.link}>Schulte Table</Link>
               <Link to="/sequence-memory" className={styles.link}>Sequence Memory</Link>
               <Link to="/aim-trainer" className={styles.link}>Aim Trainer</Link>
-              <Link to="/number-memory" className={styles.link}>Number Memory</Link>
               <Link to="/visual-memory" className={styles.link}>Visual Memory</Link>
+              <Link to="/number-memory" className={styles.link}>Number Memory</Link>
               <Link to="/typing" className={styles.link}>Typing Speed</Link>
-              <Link to="/chimp-test" className={styles.link}>Chimp Test</Link>
             </div>
 
             <div className={styles.linkGroup}>

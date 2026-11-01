@@ -18,6 +18,7 @@ export const GAME_SCORE_CONFIGS: Record<string, GameScoreConfig> = {
   'visual-memory': { id: 'visual-memory', isLowerBetter: false },
   'corsi-block-test': { id: 'corsi-block-test', isLowerBetter: false },
   'dual-n-back': { id: 'dual-n-back', isLowerBetter: false },
+  'schulte-table': { id: 'schulte-table', isLowerBetter: true },
   'typing': { id: 'typing', isLowerBetter: false },
   'mobile-typing': { id: 'mobile-typing', isLowerBetter: false },
 };

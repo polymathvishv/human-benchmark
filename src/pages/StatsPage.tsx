@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Zap, Grid3x3, Target, Hash, MessageSquare, Keyboard, Smile,
-  Smartphone, Layers, Play, Trophy, Activity, Info, Share2, Settings, Cloud, User, RefreshCw, CheckCircle2, Headphones, GitFork, Palette, Boxes, Binary
+  Smartphone, Layers, Play, Trophy, Activity, Info, Share2, Settings, Cloud, User, RefreshCw, CheckCircle2, Headphones, GitFork, Palette, Boxes, Binary, Eye
 } from 'lucide-react';
 import { getHighScore } from '../hooks/useHighScore';
 import { generateMockPercentile } from '../services/shareService';
@@ -109,6 +109,14 @@ const GAMES = [
     color: '#a855f7',
     isLowerBetter: false,
     formatScore: (s: number) => `${s} pts`,
+  },
+  {
+    id: 'schulte-table',
+    name: 'Schulte Table',
+    icon: Eye,
+    color: '#06b6d4',
+    isLowerBetter: true,
+    formatScore: (s: number) => `${Number(s).toFixed(2)}s`,
   },
   {
     id: 'typing',

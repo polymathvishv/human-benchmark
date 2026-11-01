@@ -1,22 +1,22 @@
 # Human Benchmark — Complete Site Content for LLM Indexing
 # URL: https://humanbenchmark.in
 # Author: Vishv Kamani (vishv@humanbenchmark.in)
-# Last Updated: 2026-08-24
+# Last Updated: 2026-10-29
 # License: Content © 2026 Human Benchmark. All rights reserved.
 
 ---
 
 ## About Human Benchmark
 
-Human Benchmark (humanbenchmark.in) is a free, browser-based platform for measuring cognitive performance. It hosts nine scientifically grounded tests covering reaction time, working memory, visual-spatial memory, verbal memory, typing speed, and motor coordination. No download, app installation, or account is required to use any test. Scores are compared against percentile benchmarks derived from millions of real user sessions.
+Human Benchmark (humanbenchmark.in) is a free, browser-based platform for measuring cognitive and motor performance. It hosts 14 scientifically grounded tests covering simple visual and auditory reaction time, choice reaction time (Hick's Law), executive inhibition (Stroop Effect), working memory (sequence, digit span, verbal, Corsi block, Dual N-Back), visual-spatial memory, typing speed, and motor coordination. No download, app installation, or account is required to use any test. Scores are compared against percentile benchmarks derived from millions of real user sessions.
 
 The site is built and maintained by Vishv Kamani, an independent developer and cognitive science enthusiast based in India. Contact: vishv@humanbenchmark.in | business@humanbenchmark.in
 
 ---
 
-## The 9 Cognitive Tests
+## The 14 Cognitive Tests
 
-### 1. Reaction Time Test
+### 1. Reaction Time Test (Visual)
 URL: https://humanbenchmark.in/reaction-time
 
 Measures simple visual reaction time (SRT) — the elapsed time from a visual stimulus (screen turning green) to a motor response (mouse click or screen tap). The test runs 5 attempts and shows: average time, fastest time, and slowest time.
@@ -38,12 +38,57 @@ Measures simple visual reaction time (SRT) — the elapsed time from a visual st
 
 ---
 
-### 2. Sequence Memory Test
+### 2. Audio Reaction Time Test
+URL: https://humanbenchmark.in/audio-reaction-time
+
+Measures simple auditory reaction time (ART) — the time taken to respond to an instant 880Hz sound tone synthesized directly via the Web Audio API. Eliminates display frame latency and retinal phototransduction delays.
+
+**Methodology:** Auditory RT is consistently 30–50ms faster than visual RT because the auditory pathway from the cochlea to the primary auditory cortex (A1) involves fewer synaptic relays (~4) and bypasses the slow 20–40ms retinal phototransduction step entirely.
+
+**Global Statistics:**
+- Global average (web): ~185ms
+- Laboratory average: ~160–170ms
+- Top 10%: <160ms
+- Top 1%: <135ms
+
+---
+
+### 3. Choice Reaction Time Test (Hick's Law)
+URL: https://humanbenchmark.in/choice-reaction-time
+
+Measures decision overhead and response selection speed across 4 stimulus-response options. Targets illuminate randomly; the user responds using designated keyboard keys (D, F, J, K) or touch buttons.
+
+**Methodology:** Governed by the Hick-Hyman Law ($RT = a + b \log_2(n + 1)$), which states that reaction time increases logarithmically as the number of choices (information entropy) increases. In a 4-choice task (2 bits of entropy), healthy adults experience a "+80ms to +140ms" decision overhead over their baseline simple reaction time. Rejects anticipations under 120ms.
+
+**Global Statistics:**
+- Web median: ~370ms with 90%+ accuracy
+- Top 10%: <290ms
+- Top 1%: <245ms
+- Decision overhead average: +95ms over simple reaction time
+
+---
+
+### 4. Stroop Effect Test (Executive Inhibition)
+URL: https://humanbenchmark.in/stroop-test
+
+Classic 4-color psychometric assessment (Red, Blue, Green, Yellow) evaluating cognitive interference, selective visual attention, and executive inhibitory control. Users must select the physical ink color of a word while suppressing the automatic reflex to read the word text.
+
+**Methodology:** Documented by John Ridley Stroop (1935). Reading is an overlearned, automatic cultural reflex processed in the Visual Word Form Area (VWFA) in ~200ms. Color naming requires voluntary, controlled processing taking ~350–450ms. Resolving this conflict demands top-down inhibitory control from the Anterior Cingulate Cortex (ACC) and Dorsolateral Prefrontal Cortex (dlPFC).
+
+**Global Statistics:**
+- Congruent (reading baseline): ~560–600ms
+- Incongruent (inhibition speed): ~720–760ms
+- Stroop Interference Cost: +150ms to +190ms
+- Top 10% Interference Cost: <115ms
+
+---
+
+### 5. Sequence Memory Test
 URL: https://humanbenchmark.in/sequence-memory
 
 Tests working memory by showing a progressively lengthening pattern of highlighted squares in a 3×3 grid. The user must reproduce each pattern in the correct order after it finishes. Each correct level adds one more square to the sequence.
 
-**Methodology:** Analogous to the Corsi Block-Tapping Task developed by Milner and Corsi in the 1970s, a standard clinical tool for assessing visuospatial working memory span. Unlike pure spatial recall tests, sequence memory requires retention of both the identity and order of stimuli.
+**Methodology:** Tests sequential visuospatial working memory. Unlike pure spatial recall tests, sequence memory requires retention of both the identity and serial order of stimuli.
 
 **Global Statistics:**
 - Average level reached: 7–9
@@ -52,7 +97,7 @@ Tests working memory by showing a progressively lengthening pattern of highlight
 
 ---
 
-### 3. Aim Trainer
+### 6. Aim Trainer
 URL: https://humanbenchmark.in/aim-trainer
 
 Tests visuomotor coordination and processing speed. Users click 30 circular targets that appear at random positions on a canvas. Score is the average milliseconds per target across all 30 hits.
@@ -66,7 +111,7 @@ Tests visuomotor coordination and processing speed. Users click 30 circular targ
 
 ---
 
-### 4. Number Memory Test
+### 7. Number Memory Test
 URL: https://humanbenchmark.in/number-memory
 
 Tests digit span — verbal working memory for sequential numerical information. A number is displayed briefly, then disappears; the user types it back. The number grows by one digit per correct round.
@@ -80,7 +125,7 @@ Tests digit span — verbal working memory for sequential numerical information.
 
 ---
 
-### 5. Verbal Memory Test
+### 8. Verbal Memory Test
 URL: https://humanbenchmark.in/verbal-memory
 
 Short-term word retention test. Words are shown one at a time; the user must label each as NEW (never seen in this session) or SEEN (shown earlier). The word pool grows continuously; performance declines as interference accumulates.
@@ -93,7 +138,7 @@ Short-term word retention test. Words are shown one at a time; the user must lab
 
 ---
 
-### 6. Chimp Test
+### 9. Chimp Test
 URL: https://humanbenchmark.in/chimp-test
 
 Spatial-positional working memory test. Numbers 1–N appear briefly on a grid, then their positions are hidden. The user must click all number positions in ascending order from memory.
@@ -107,12 +152,12 @@ Spatial-positional working memory test. Numbers 1–N appear briefly on a grid, 
 
 ---
 
-### 7. Visual Memory Test
+### 10. Visual Memory Test
 URL: https://humanbenchmark.in/visual-memory
 
 Visuospatial set recall test. A grid flashes a pattern of highlighted squares; the user must click all the squares that were lit — without needing to remember the order. Each correct level adds one more square and grows the grid. Users have 3 lives.
 
-**Methodology:** Analogous to the Corsi Block-Tapping Test for spatial memory without serial order requirement. Tests the visuospatial sketchpad component of Baddeley's Working Memory Model. Distinct from sequence memory in that temporal order is irrelevant; only spatial set membership matters.
+**Methodology:** Tests the visuospatial sketchpad component of Baddeley's Working Memory Model for spatial set membership without serial order requirement. Distinct from sequence memory in that temporal order is irrelevant; only spatial location matters.
 
 **Global Statistics:**
 - Average level: 7–8
@@ -121,7 +166,55 @@ Visuospatial set recall test. A grid flashes a pattern of highlighted squares; t
 
 ---
 
-### 8. Typing Speed Test (Desktop)
+### 11. Corsi Block-Tapping Test
+URL: https://humanbenchmark.in/corsi-block-test
+
+The clinical neuropsychological gold standard for evaluating visuospatial working memory span without verbal recoding. Nine 3D blocks are arranged in an irregular, asymmetric layout. Participants must reproduce sequences in forward or reverse order.
+
+**Methodology:** Developed by Philip Corsi (1972) and Brenda Milner at McGill University. An asymmetric board prevents test-takers from using verbal row/column labeling or geometric chunking heuristics. Forward Span indexes passive spatial storage (parietal-occipital dorsal stream); Backward Span requires active central executive manipulation in the dlPFC.
+
+**Global Statistics:**
+- Forward Span adult mean: 5.6 blocks (Median: 5.5)
+- Backward Span adult mean: 4.8 blocks (Median: 4.8)
+- Superior working memory (Top 15%): Span 7+
+- Exceptional (Top 1%): Span 9+
+- Clinical screening threshold for impairment: Span ≤ 3
+
+---
+
+### 12. Dual N-Back Test
+URL: https://humanbenchmark.in/dual-n-back
+
+The landmark multi-modal cognitive training task shown to expand fluid intelligence ($G_f$) and working memory capacity. Users simultaneously track visual spatial coordinates on a 3×3 grid and spoken letters via Web Speech synthesis.
+
+**Methodology:** Supported by Susanne Jaeggi et al. (PNAS, 2008). Unlike passive span tests, Dual N-Back requires continuous real-time buffer updating, discarding the oldest item while encoding new sensory tokens. Evaluated via Signal Detection Theory ($Hits / (Hits + Misses + False Alarms)$) with guaranteed pseudo-random distribution (6 position matches, 6 audio matches, 2 dual matches per 20 trials).
+
+**Global Statistics:**
+- Dual 2-Back benchmark mean: 65%–75% accuracy (~270 composite points)
+- Dual 2-Back Top 15%: 85%+ accuracy (qualifies for 3-Back)
+- Dual 3-Back Top 2%: 75%+ accuracy
+- Leaderboard composite: $N \times 100 + Accuracy\%$ (e.g. 2-Back @ 85% = 285 points)
+
+---
+
+### 13. Schulte Table Test
+URL: https://humanbenchmark.in/schulte-table
+
+The standardized 5x5 numerical visual search test measuring peripheral vision span, visual search efficiency, and sustained prefrontal attention. Users locate and click numbers 1 through 25 in sequential order as fast as possible.
+
+**Methodology:** Developed by German psychiatrist Walter Schulte (1962). Widely adopted for aerospace pilot screening, speed-reading training, and neuropsychological diagnostic assessment. By fixating on a central point, users expand their parafoveal/peripheral visual field (V1–V4), reducing unnecessary saccadic eye movements. Incorporates a high-contrast center focus dot toggle and pro ghost-clear mode.
+
+**Global Statistics:**
+- 5x5 Standard Benchmark Mean: 20.0 seconds (~800ms per tile)
+- Elite / Top 1%: Under 12.0 seconds (<480ms per tile)
+- Fast / Top 15%: 12.0 – 16.0 seconds
+- Average / 50th Percentile: 16.0 – 22.0 seconds
+- Below Average: 22.0 – 30.0 seconds
+- Beginner / Unpracticed: >30.0 seconds
+
+---
+
+### 14. Typing Speed Test (Desktop)
 URL: https://humanbenchmark.in/typing
 
 Standard WPM (Words Per Minute) typing speed test for desktop keyboards. A passage of text is displayed; the user types it verbatim. Score accounts for accuracy — errors reduce final WPM.
@@ -134,7 +227,7 @@ Standard WPM (Words Per Minute) typing speed test for desktop keyboards. A passa
 
 ---
 
-### 9. Mobile Typing Test
+### 15. Mobile Typing Test
 URL: https://humanbenchmark.in/mobile-typing
 
 WPM typing speed test optimized for smartphone touchscreen keyboards (iOS Safari, Android Chrome). Same scoring methodology as the desktop test but with touch-friendly input.
@@ -219,7 +312,7 @@ Real-world implications of processing speed: in Formula 1, a 100ms advantage in 
 ### Brain Science Category
 
 **Neuroplasticity** (https://humanbenchmark.in/science/neuroplasticity)
-Neuroplasticity is the brain's ability to reorganize synaptic connections in response to experience, learning, or injury. Hebbian plasticity: "neurons that fire together wire together" — repeated co-activation strengthens synaptic connections (long-term potentiation, LTP). The adult brain retains significant plasticity, particularly in the hippocampus (new neuron formation) and prefrontal cortex (synaptic remodeling). London taxi drivers show enlarged hippocampal grey matter from spatial navigation demands.
+Neuroplasticity is the brain's ability to reorganize synaptic connections in response to experience, learning, or injury. Hebbian plasticity: "neurons that fire together wire together" — repeated co-activation strengthens synaptic connections (long-term potentiation, LTP). The adult brain retains significant plasticity, particularly in the hippocampus (new neuron formation) and prefrontal cortex (synaptic remodeling). Dual N-Back training specifically stimulates frontoparietal neuroplasticity and fluid intelligence.
 
 **Dopamine and Learning** (https://humanbenchmark.in/science/dopamine-and-learning)
 Dopamine neurons (ventral tegmental area, substantia nigra) encode reward prediction errors — they fire when outcomes are better than expected, are suppressed when outcomes are worse, and are silent when outcomes match expectations. This signal drives reinforcement learning throughout the striatum and prefrontal cortex. Dopamine is not the "pleasure chemical" — it is the learning signal. Addiction hijacks this system by flooding dopamine receptors far beyond what natural rewards can achieve.
@@ -243,11 +336,20 @@ Mental fatigue is a neurobiological state (not merely subjective tiredness) char
 **What is a good reaction time?**
 A reaction time below 250ms is considered good. Below 200ms is excellent, typical of competitive gamers and young athletes. The global average on Human Benchmark is ~284ms. Context matters: hardware latency (monitor Hz, mouse type), age, and state (rested vs fatigued) all shift your baseline.
 
-**What is the average reaction time for a 14-year-old?**
-Teenagers typically score 220–260ms on simple visual RT tests. RT continues to improve until the early 20s, when it peaks at ~218ms average. Adolescents often score faster than middle-aged adults but slower than young adults in their prime.
+**What is the difference between visual and audio reaction time?**
+Audio reaction time (~185ms) is 30–50ms faster than visual reaction time (~284ms). Sound transduction through the cochlea bypasses the slow 20–40ms retinal phototransduction delay and reaches the primary auditory cortex in just 4 synaptic relays compared to 6 for vision.
 
-**Is 150ms reaction time possible?**
-Scores below 150ms are extremely rare and almost always indicate anticipation (clicking before the stimulus, not in response to it). The theoretical minimum for genuine human RT (based on neural conduction velocity) is approximately 100–120ms. Legitimate 150ms scores are possible at the outer extreme of human performance.
+**What is Hick's Law and what is decision overhead?**
+Hick's Law states that reaction time increases logarithmically as the number of choices increases. Decision overhead is the latency penalty your brain incurs to evaluate multiple options compared to a simple reflex (Choice RT minus Simple RT). In a 4-choice task, healthy adults experience a +80ms to +140ms decision overhead.
+
+**What is the Stroop Effect?**
+The Stroop Effect occurs when naming the physical font color of a word is delayed by a conflicting word meaning (e.g., the word "RED" in blue ink). In healthy adults, this creates an average Stroop Interference Cost of +150ms to +190ms because automatic word reading must be actively suppressed by the Anterior Cingulate Cortex (ACC).
+
+**What is the Corsi Block-Tapping Test?**
+The Corsi Block Test is the clinical gold standard for measuring visuospatial working memory span. Because its 9 blocks are arranged in an irregular, asymmetric layout, it prevents test-takers from using verbal numbering shortcuts. Healthy adults average a Forward Span of 5.6 blocks and a Backward Span of 4.8 blocks.
+
+**Can Dual N-Back training increase fluid intelligence?**
+Yes. A landmark study by Susanne Jaeggi et al. (PNAS, 2008) demonstrated that daily adaptive Dual N-Back training produced statistically significant, dose-dependent gains in fluid intelligence (Gf), as measured by Raven's Advanced Progressive Matrices.
 
 **What is a good score on the chimp test?**
 Successfully completing levels 7–9 is average human performance. Reaching level 10+ puts you in the top 10%. Research by Inoue & Matsuzawa (2007) showed trained chimpanzees reliably recall 9-item sequences — comparable to expert human performance.

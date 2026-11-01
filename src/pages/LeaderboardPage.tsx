@@ -3,7 +3,7 @@ import { useSearchParams, Link } from 'react-router-dom';
 import {
   Trophy, Zap, Grid3x3, Target, Hash, MessageSquare, Smile,
   Layers, Keyboard, Smartphone, Crown, Play, Loader2,
-  Calendar, Flame, Sparkles, Headphones, GitFork, Palette, Boxes, Binary
+  Calendar, Flame, Sparkles, Headphones, GitFork, Palette, Boxes, Binary, Eye
 } from 'lucide-react';
 import {
   fetchLeaderboard,
@@ -33,6 +33,7 @@ const GAMES = [
   { id: 'visual-memory', name: 'Visual Memory', icon: Layers, path: '/visual-memory' },
   { id: 'corsi-block-test', name: 'Corsi Block-Tapping', icon: Boxes, path: '/corsi-block-test' },
   { id: 'dual-n-back', name: 'Dual N-Back', icon: Binary, path: '/dual-n-back' },
+  { id: 'schulte-table', name: 'Schulte Table', icon: Eye, path: '/schulte-table' },
   { id: 'typing', name: 'Typing Test', icon: Keyboard, path: '/typing' },
   { id: 'mobile-typing', name: 'Mobile Typing', icon: Smartphone, path: '/mobile-typing' },
 ];

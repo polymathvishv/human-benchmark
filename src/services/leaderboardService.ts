@@ -48,6 +48,8 @@ export function formatGameScore(gameId: string, score: number): string {
       return `Span ${Math.round(score)}`;
     case 'dual-n-back':
       return `${Math.round(score)} pts`;
+    case 'schulte-table':
+      return `${Number(score).toFixed(2)}s`;
     default:
       return `${score}`;
   }

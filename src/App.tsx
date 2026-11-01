@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import ScrollToTop from './components/ScrollToTop';
@@ -24,6 +24,7 @@ import ChimpTest from './pages/games/ChimpTest';
 import VisualMemory from './pages/games/VisualMemory';
 import CorsiBlockTest from './pages/games/CorsiBlockTest';
 import DualNBack from './pages/games/DualNBack';
+import SchulteTable from './pages/games/SchulteTable';
 import TypingTest from './pages/games/TypingTest';
 import MobileTypingTest from './pages/games/MobileTypingTest';
 import StatsPage from './pages/StatsPage';
@@ -59,6 +60,8 @@ function App() {
             <Route path="/visual-memory" element={<VisualMemory />} />
             <Route path="/corsi-block-test" element={<CorsiBlockTest />} />
             <Route path="/dual-n-back" element={<DualNBack />} />
+            <Route path="/schulte-table" element={<SchulteTable />} />
+            <Route path="/tests/schulte-table" element={<Navigate to="/schulte-table" replace />} />
             <Route path="/typing" element={<TypingTest />} />
             <Route path="/mobile-typing" element={<MobileTypingTest />} />
             <Route path="/science" element={<SciencePage />} />

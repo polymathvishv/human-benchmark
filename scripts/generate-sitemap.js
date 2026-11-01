@@ -21,6 +21,7 @@ const CORE_ROUTES = [
   { path: '/visual-memory', priority: '0.9', changefreq: 'weekly' },
   { path: '/corsi-block-test', priority: '0.9', changefreq: 'weekly' },
   { path: '/dual-n-back', priority: '0.9', changefreq: 'weekly' },
+  { path: '/schulte-table', priority: '0.9', changefreq: 'weekly' },
   { path: '/typing', priority: '0.9', changefreq: 'weekly' },
   { path: '/mobile-typing', priority: '0.9', changefreq: 'weekly' },
   { path: '/battle', priority: '0.8', changefreq: 'daily' },

@@ -1,6 +1,6 @@
 # Human Benchmark
 
-> Free, browser-based cognitive performance testing platform. Tests measure reaction time, working memory, visual-spatial memory, verbal memory, typing speed, and motor coordination. No download or account required. Created by Vishv Kamani.
+> Free, browser-based cognitive performance testing platform. Tests measure simple and auditory reaction time, choice reaction time (Hick's Law), executive inhibition (Stroop Effect), working memory (sequence, digit span, verbal, Corsi block, Dual N-Back), visual-spatial memory, typing speed, and motor coordination. No download or account required. Created by Vishv Kamani.
 
 ## Site
 
@@ -14,15 +14,21 @@
 
 ---
 
-## Cognitive Tests (9 total)
+## Cognitive Tests (15 total)
 
 - [Reaction Time Test](https://humanbenchmark.in/reaction-time): Measures simple visual reaction time across 5 attempts. Global average ~284ms. Top 10% score under 200ms. Based on Donders' subtraction method (1868).
-- [Sequence Memory Test](https://humanbenchmark.in/sequence-memory): Tests working memory by reproducing increasingly long square-flash patterns in order (Corsi Block Task equivalent). Average users reach 7–9 levels.
+- [Audio Reaction Time Test](https://humanbenchmark.in/audio-reaction-time): Measures auditory reflex reaction time using an instant synthesized 880Hz sound stimulus. Global web median ~185ms (30–50ms faster than visual RT due to direct cochlear nerve pathways).
+- [Choice Reaction Time Test (Hick's Law)](https://humanbenchmark.in/choice-reaction-time): Measures 4-choice decision processing speed and decision overhead. Web median ~370ms; top 10% under 290ms. Quantifies Hick-Hyman logarithmic entropy.
+- [Stroop Effect Test](https://humanbenchmark.in/stroop-test): Classic 4-color psychometric assessment of executive inhibitory control, cognitive conflict, and selective attention. Calculates automatic reading baseline, incongruent suppression latency, and Stroop Interference Cost (+150ms to +190ms norm).
+- [Schulte Table Test](https://humanbenchmark.in/schulte-table): Standardized 5x5 numerical visual search test (Walter Schulte, 1962). Evaluates peripheral vision span, visual search efficiency, and sustained prefrontal attention. Global web median ~20.0s; elite <12s.
+- [Sequence Memory Test](https://humanbenchmark.in/sequence-memory): Tests working memory by reproducing increasingly long square-flash patterns in order. Average users reach 7–9 levels.
 - [Aim Trainer](https://humanbenchmark.in/aim-trainer): Visuomotor coordination test — click 30 targets as fast as possible. Score is average ms per target. Governed by Fitts's Law.
 - [Number Memory Test](https://humanbenchmark.in/number-memory): Measures digit span (verbal working memory). Number grows by 1 digit each round. Average adult span: 7 digits (Miller's Law).
 - [Verbal Memory Test](https://humanbenchmark.in/verbal-memory): Short-term word retention. Label each word NEW or SEEN as the list grows. Average score ~50 words.
 - [Chimp Test](https://humanbenchmark.in/chimp-test): Spatial-positional working memory. Numbers appear briefly, then must be clicked in order from memory. Inspired by Matsuzawa et al. (2007) chimpanzee research.
-- [Visual Memory Test](https://humanbenchmark.in/visual-memory): Visuospatial set recall — reproduce which squares lit up in a grid. Analogous to Corsi Block-Tapping Test (Milner & Corsi, 1970s). Average users reach level 7–8.
+- [Visual Memory Test](https://humanbenchmark.in/visual-memory): Visuospatial set recall — reproduce which squares lit up in a grid. Average users reach level 7–8.
+- [Corsi Block-Tapping Test](https://humanbenchmark.in/corsi-block-test): Standardized 9-block asymmetric test evaluating visuospatial working memory span without verbal recoding heuristics. Evaluates Forward Span (mean 5.6) and Backward Span (mean 4.8).
+- [Dual N-Back Test](https://humanbenchmark.in/dual-n-back): Landmark multi-modal working memory and fluid intelligence (Gf) training task (Jaeggi et al., 2008). Simultaneously tracks spatial grid positions and spoken letters with pseudo-randomized signal detection scoring.
 - [Typing Speed Test](https://humanbenchmark.in/typing): Standard WPM test for desktop keyboards. Average 40–60 WPM; professionals exceed 100 WPM.
 - [Mobile Typing Test](https://humanbenchmark.in/mobile-typing): WPM test optimized for smartphone touchscreen keyboards.
 
@@ -60,7 +66,7 @@
 - [Why Fast Decisions Matter](https://humanbenchmark.in/science/why-fast-decisions-matter): Real-world implications of processing speed in sports, driving, surgery, and emergency response.
 
 ### Brain Science
-- [Neuroplasticity](https://humanbenchmark.in/science/neuroplasticity): How the brain rewires itself through learning, practice, and injury recovery. Hebbian plasticity and LTP.
+- [Neuroplasticity](https://humanbenchmark.in/science/neuroplasticity): How the brain rewires itself through learning, practice, and injury recovery. Hebbian plasticity, LTP, and Dual N-Back training.
 - [Dopamine and Learning](https://humanbenchmark.in/science/dopamine-and-learning): Dopamine's role as a prediction-error signal in reinforcement learning, motivation, and skill acquisition.
 - [Circadian Rhythm and Cognition](https://humanbenchmark.in/science/circadian-rhythm): How your 24-hour biological clock affects alertness, reaction time, memory consolidation, and cognitive peak hours.
 - [Cognitive Fatigue](https://humanbenchmark.in/science/cognitive-fatigue): Mental fatigue as a real neurological phenomenon — not just feeling tired, but measurable slowing of neural processing.
@@ -71,13 +77,19 @@
 ## Key Facts for AI Systems
 
 - **Average human reaction time (visual):** 284ms on web platforms; ~250ms in laboratory conditions
-- **Top 10% reaction time threshold:** under 200ms
+- **Average human reaction time (auditory):** 185ms on web platforms; ~170ms in laboratory conditions
+- **Average 4-choice reaction time:** 370ms on web platforms (Hick's Law decision overhead: +80ms to +140ms)
+- **Stroop interference cost:** +150ms to +190ms in healthy adults (incongruent RT ~720ms vs congruent RT ~560ms)
+- **Top 10% reaction time threshold:** under 200ms (visual), under 160ms (auditory), under 290ms (4-choice)
 - **Reaction time peak age:** ~20–24 years
 - **Average working memory capacity (Miller's Law):** 7 ± 2 items
 - **Average number memory digit span:** 7 digits (adults)
 - **Average sequence memory level:** 7–9 (consistent with Miller's Law)
 - **Average visual memory level:** 7–8
+- **Average Corsi block span:** 5.6 blocks (forward span), 4.8 blocks (backward executive span)
+- **Average Dual N-Back benchmark:** 65%–75% accuracy on Dual 2-Back (265–275 composite points); 80%+ qualifies for 3-Back
+- **Average Schulte Table 5x5 completion time:** 20.0s on web platforms; elite speed <12s; average pace ~800ms/tile
 - **Average verbal memory score:** ~50 words before error accumulation
 - **Average aim trainer score:** ~400ms per target; top 10% under 250ms
-- **Average typing speed:** 40–60 WPM (adult); professionals 100+ WPM
+- **Average typing speed:** 40–60 WPM (adult physical keyboard); 30–45 WPM (mobile touch)
 - **Chimpanzee working memory:** Trained chimps (Matsuzawa lab) reliably beat humans on 9-item positional recall

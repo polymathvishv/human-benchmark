@@ -43,6 +43,7 @@ const STATIC_ROUTES = [
   '/visual-memory',
   '/corsi-block-test',
   '/dual-n-back',
+  '/schulte-table',
   '/typing',
   '/mobile-typing',
   '/science',

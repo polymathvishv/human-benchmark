@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   Zap, Grid3x3, Target, Hash, MessageSquare, Keyboard,
   Smile, Smartphone, Layers, ChevronDown, Sparkles, Brain, Award,
-  BookOpen, ArrowRight, BarChart3, Headphones, GitFork, Palette, Boxes, Binary
+  BookOpen, ArrowRight, BarChart3, Headphones, GitFork, Palette, Boxes, Binary, Eye
 } from 'lucide-react';
 import { getHighScore } from '../hooks/useHighScore';
 import { SCIENCE_ARTICLES } from '../data/scienceArticles';
@@ -106,6 +106,14 @@ const GAMES = [
     icon: Binary,
     color: '#a855f7',
     formatScore: (s: number) => `${s} pts`
+  },
+  {
+    id: 'schulte-table',
+    name: 'Schulte Table',
+    description: 'Measure peripheral vision, visual search speed, and attention stability.',
+    icon: Eye,
+    color: '#06b6d4',
+    formatScore: (s: number) => `${Number(s).toFixed(2)}s`
   },
   {
     id: 'typing',
