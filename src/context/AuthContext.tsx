@@ -3,6 +3,14 @@ import type { User, Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { syncLocalAndCloudScores } from '../services/scoreService';
 import { detectCountry } from '../services/geoService';
+import {
+  captureReferralParam,
+  resolveReferredByForSignup,
+  clearPendingReferralCode,
+  recordKnownDeviceAccount,
+  ensureUserReferralCode,
+  generateReferralCode,
+} from '../services/referralService';
 import type { UserProfile } from '../types/auth';
 
 interface AuthContextType {
@@ -13,8 +21,11 @@ interface AuthContextType {
   isSyncingScores: boolean;
   isAuthModalOpen: boolean;
   authModalMode: 'login' | 'signup';
+  isReferralModalOpen: boolean;
   openAuthModal: (mode?: 'login' | 'signup') => void;
   closeAuthModal: () => void;
+  openReferralModal: () => void;
+  closeReferralModal: () => void;
   signInWithEmail: (email: string, password: string) => Promise<{ error: Error | null }>;
   signUpWithEmail: (email: string, password: string, username: string) => Promise<{ error: Error | null; user: User | null }>;
   signOut: () => Promise<{ error: Error | null }>;
@@ -33,6 +44,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isSyncingScores, setIsSyncingScores] = useState<boolean>(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
   const [authModalMode, setAuthModalMode] = useState<'login' | 'signup'>('login');
+  const [isReferralModalOpen, setIsReferralModalOpen] = useState<boolean>(false);
 
   const fetchProfile = useCallback(async (userId: string) => {
     try {
@@ -102,14 +114,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [user?.id, fetchProfile]);
 
   useEffect(() => {
+    // Capture ?ref=CODE from URL if visitor arrived via referral link
+    captureReferralParam();
+
+    // Listen for custom ad-free updates (e.g. when referral reward is claimed)
+    const handleAdFreeUpdate = () => {
+      refreshProfile();
+    };
+    window.addEventListener('hb-ad-free-updated', handleAdFreeUpdate);
+
     // Initial session check
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
-        fetchProfile(session.user.id).then(p => {
+        recordKnownDeviceAccount(session.user.id);
+        fetchProfile(session.user.id).then(async (p) => {
           setProfile(p);
           backfillCountryIfMissing(session.user.id, p);
+          // Ensure referral code is assigned and recorded for device accounts
+          const assignedCode = await ensureUserReferralCode(session.user.id, p);
+          if (assignedCode && (!p || !p.referral_code)) {
+            const updated = await fetchProfile(session.user.id);
+            if (updated) setProfile(updated);
+          }
         });
         syncLocalAndCloudScores(session.user.id);
       }
@@ -122,9 +150,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(session?.user ?? null);
 
       if (session?.user) {
+        recordKnownDeviceAccount(session.user.id);
         const p = await fetchProfile(session.user.id);
         setProfile(p);
         backfillCountryIfMissing(session.user.id, p);
+        const assignedCode = await ensureUserReferralCode(session.user.id, p);
+        if (assignedCode && (!p || !p.referral_code)) {
+          const updated = await fetchProfile(session.user.id);
+          if (updated) setProfile(updated);
+        }
         syncLocalAndCloudScores(session.user.id);
       } else {
         setProfile(null);
@@ -133,9 +167,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
 
     return () => {
+      window.removeEventListener('hb-ad-free-updated', handleAdFreeUpdate);
       subscription.unsubscribe();
     };
-  }, [fetchProfile, backfillCountryIfMissing]);
+  }, [fetchProfile, backfillCountryIfMissing, refreshProfile]);
 
   const openAuthModal = (mode: 'login' | 'signup' = 'login') => {
     setAuthModalMode(mode);
@@ -144,6 +179,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const closeAuthModal = () => {
     setIsAuthModalOpen(false);
+  };
+
+  const openReferralModal = () => {
+    setIsReferralModalOpen(true);
+  };
+
+  const closeReferralModal = () => {
+    setIsReferralModalOpen(false);
   };
 
   const signInWithEmail = async (email: string, password: string) => {
@@ -159,12 +202,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signUpWithEmail = async (email: string, password: string, username: string) => {
     try {
+      // Determine if a valid pending referral code exists (checks for same-device self-referral)
+      const referredBy = resolveReferredByForSignup();
+
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
           data: {
             username: username.trim(),
+            referred_by: referredBy,
           },
         },
       });
@@ -173,12 +220,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       // If user profile is not immediately created by trigger (e.g. trigger not installed yet), ensure fallback
       if (data.user) {
+        // Record device account
+        recordKnownDeviceAccount(data.user.id);
+
         // Detect country in parallel (non-blocking)
         const geoPromise = detectCountry();
 
         const existing = await fetchProfile(data.user.id);
         if (!existing) {
           const geo = await geoPromise;
+          const newCode = generateReferralCode();
+          recordKnownDeviceAccount(newCode);
+
           await supabase.from('profiles').insert({
             id: data.user.id,
             username: username.trim() || `User_${data.user.id.slice(0, 6)}`,
@@ -186,9 +239,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             avatar_color: 'linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%)',
             country_code: geo?.country_code || null,
             country_name: geo?.country_name || null,
+            referral_code: newCode,
+            referred_by: referredBy,
+            referral_count: 0,
+            referral_reward_processed: false,
           });
           const newProfile = await fetchProfile(data.user.id);
           setProfile(newProfile);
+        } else {
+          // Record referral code if existing
+          if (existing.referral_code) {
+            recordKnownDeviceAccount(existing.referral_code);
+          }
+        }
+
+        // Clean up pending referral code once signup is complete
+        if (referredBy) {
+          clearPendingReferralCode();
         }
       }
 
@@ -242,8 +309,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isSyncingScores,
         isAuthModalOpen,
         authModalMode,
+        isReferralModalOpen,
         openAuthModal,
         closeAuthModal,
+        openReferralModal,
+        closeReferralModal,
         signInWithEmail,
         signUpWithEmail,
         signOut,

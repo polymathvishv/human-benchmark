@@ -159,3 +159,115 @@ CREATE INDEX IF NOT EXISTS idx_battle_scores_room ON public.battle_scores(room_i
 -- Enable Realtime for live battle leaderboard updates
 ALTER PUBLICATION supabase_realtime ADD TABLE public.battle_rooms;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.battle_scores;
+
+
+-- ==============================================================================
+-- 7. REFERRAL PROGRAM & AD-FREE SYSTEM
+-- ==============================================================================
+
+-- Add referral fields to profiles table
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS referral_code TEXT UNIQUE;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS referred_by TEXT;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS referral_reward_processed BOOLEAN DEFAULT false;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS referral_count INTEGER DEFAULT 0;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS ad_free_until TIMESTAMPTZ DEFAULT null;
+
+CREATE INDEX IF NOT EXISTS idx_profiles_referral_code ON public.profiles(referral_code);
+
+-- Update trigger function to assign referral code and capture referred_by
+CREATE OR REPLACE FUNCTION public.handle_new_user() 
+RETURNS TRIGGER AS $$
+DECLARE
+  initial_username TEXT;
+  new_referral_code TEXT;
+BEGIN
+  -- Extract username from user_metadata or fallback to User_XXXX
+  initial_username := COALESCE(
+    NULLIF(TRIM(new.raw_user_meta_data->>'username'), ''),
+    'User_' || SUBSTRING(new.id::text, 1, 6)
+  );
+
+  -- Generate 8-character uppercase alphanumeric referral code
+  new_referral_code := UPPER(SUBSTRING(MD5(RANDOM()::TEXT || new.id::TEXT) FROM 1 FOR 8));
+
+  INSERT INTO public.profiles (
+    id, 
+    username, 
+    email, 
+    avatar_color,
+    referral_code,
+    referred_by
+  )
+  VALUES (
+    new.id,
+    initial_username,
+    new.email,
+    'linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%)',
+    new_referral_code,
+    NULLIF(TRIM(new.raw_user_meta_data->>'referred_by'), '')
+  )
+  ON CONFLICT (id) DO UPDATE SET
+    referral_code = COALESCE(public.profiles.referral_code, EXCLUDED.referral_code);
+
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- Safe database function to process referral rewards (bypasses RLS via SECURITY DEFINER)
+CREATE OR REPLACE FUNCTION public.claim_referral_reward(new_user_id UUID)
+RETURNS JSON AS $$
+DECLARE
+  v_referred_by TEXT;
+  v_processed BOOLEAN;
+  v_referrer RECORD;
+  v_now TIMESTAMPTZ := now();
+  v_new_ad_free TIMESTAMPTZ;
+  v_30_days INTERVAL := INTERVAL '30 days';
+BEGIN
+  -- Check user referral eligibility
+  SELECT referred_by, referral_reward_processed 
+  INTO v_referred_by, v_processed
+  FROM public.profiles 
+  WHERE id = new_user_id;
+
+  IF v_referred_by IS NULL OR v_processed = true THEN
+    RETURN json_build_object('success', false, 'reason', 'Not eligible or already processed');
+  END IF;
+
+  -- Mark new user as processed first
+  UPDATE public.profiles 
+  SET referral_reward_processed = true, updated_at = v_now 
+  WHERE id = new_user_id;
+
+  -- Find referrer by referral_code
+  SELECT id, referral_count, ad_free_until 
+  INTO v_referrer 
+  FROM public.profiles 
+  WHERE referral_code = v_referred_by;
+
+  IF v_referrer.id IS NULL OR v_referrer.id = new_user_id THEN
+    RETURN json_build_object('success', false, 'reason', 'Referrer not found or self-referral');
+  END IF;
+
+  -- Calculate stacked ad_free_until (+30 days)
+  IF v_referrer.ad_free_until IS NULL OR v_referrer.ad_free_until <= v_now THEN
+    v_new_ad_free := v_now + v_30_days;
+  ELSE
+    v_new_ad_free := v_referrer.ad_free_until + v_30_days;
+  END IF;
+
+  -- Update referrer
+  UPDATE public.profiles
+  SET 
+    referral_count = COALESCE(v_referrer.referral_count, 0) + 1,
+    ad_free_until = v_new_ad_free,
+    updated_at = v_now
+  WHERE id = v_referrer.id;
+
+  RETURN json_build_object(
+    'success', true, 
+    'referrer_id', v_referrer.id, 
+    'new_ad_free_until', v_new_ad_free
+  );
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;

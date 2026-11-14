@@ -9,6 +9,12 @@ export interface UserProfile {
   country_name: string | null;
   created_at: string;
   updated_at: string;
+  // Referral Program & Ad-Free fields
+  referral_code?: string | null;
+  referred_by?: string | null;
+  referral_reward_processed?: boolean;
+  referral_count?: number;
+  ad_free_until?: string | null;
 }
 
 export interface AuthState {

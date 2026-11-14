@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react';
+import { useAuth } from '../context/AuthContext';
+import { isUserAdFree } from '../services/referralService';
 import styles from './AdContainer.module.css';
 
 interface AdContainerProps {
@@ -23,6 +25,7 @@ declare global {
  *  - Reserved min-height prevents Cumulative Layout Shift (CLS) when ad loads
  *  - SSR-safe (does not execute window/DOM calls during prerendering)
  *  - Gracefully respects cookie consent state
+ *  - Ad-Free Program: Completely skips DOM mounting when user has active ad-free status (AdSense policy compliant)
  */
 export default function AdContainer({
   slot,
@@ -31,10 +34,16 @@ export default function AdContainer({
   minHeight = 100,
   className = '',
 }: AdContainerProps) {
+  const { user, profile } = useAuth();
+  const adFree = Boolean(user && isUserAdFree(profile));
+
   const adRef = useRef<HTMLModElement>(null);
   const pushedRef = useRef(false);
 
   useEffect(() => {
+    // If user has active ad-free status, do not push to adsbygoogle
+    if (adFree) return;
+
     // Check if user has consented to cookies/ads
     const consent = localStorage.getItem('hb_cookie_consent');
     if (consent !== 'accepted') return;
@@ -49,7 +58,13 @@ export default function AdContainer({
         console.debug('AdSense push error (expected if adblock is enabled):', err);
       }
     }
-  }, []);
+  }, [adFree]);
+
+  // CRITICAL (Google AdSense Policy): Do NOT hide ads using CSS (`display: none`).
+  // Completely skip mounting/rendering the ad component when the user is ad-free.
+  if (adFree) {
+    return null;
+  }
 
   const minHeightStyle = typeof minHeight === 'number' ? `${minHeight}px` : minHeight;
 

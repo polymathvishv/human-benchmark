@@ -35,6 +35,7 @@ import NotFound from './pages/NotFound';
 
 import { AuthProvider } from './context/AuthContext';
 import CookieConsent from './components/CookieConsent';
+import ReferralModal from './components/referral/ReferralModal';
 
 function App() {
   return (
@@ -76,6 +77,7 @@ function App() {
         </main>
         <Footer />
         <CookieConsent />
+        <ReferralModal />
       </div>
     </AuthProvider>
   );
