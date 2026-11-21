@@ -1,5 +1,6 @@
 import styles from './About.module.css';
 import SEO from '../components/SEO';
+import GooglePreferredSource from '../components/GooglePreferredSource';
 
 export default function About() {
   const schema = {
@@ -272,6 +273,8 @@ export default function About() {
             If you have concerns about your cognitive health, please consult a qualified healthcare
             professional.
           </p>
+
+          <GooglePreferredSource variant="card" />
 
           <div className={styles.contactCard}>
             <h3 className={styles.contactHeading}>Get in Touch</h3>

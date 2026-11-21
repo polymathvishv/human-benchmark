@@ -31,6 +31,20 @@
   }
 }
 
+/* ── Brand Column ── */
+.brandCol {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  align-items: center;
+}
+
+@media (min-width: 900px) {
+  .brandCol {
+    align-items: flex-start;
+  }
+}
+
 /* ── Brand ── */
 .brand {
   display: flex;

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import GooglePreferredSource from './GooglePreferredSource';
 import styles from './Footer.module.css';
 
 export default function Footer() {
@@ -6,10 +7,13 @@ export default function Footer() {
     <footer className={styles.footer}>
       <div className={styles.container}>
         <div className={styles.topSection}>
-          <Link to="/" className={styles.brand}>
-            <img src="/logo.webp" alt="Human Benchmark Logo" className={styles.brandLogo} />
-            <span className={styles.brandName}>Human Benchmark</span>
-          </Link>
+          <div className={styles.brandCol}>
+            <Link to="/" className={styles.brand}>
+              <img src="/logo.webp" alt="Human Benchmark Logo" className={styles.brandLogo} />
+              <span className={styles.brandName}>Human Benchmark</span>
+            </Link>
+            <GooglePreferredSource variant="footer" />
+          </div>
           <div className={styles.linksWrapper}>
             <div className={styles.linkGroup}>
               <span className={styles.linkGroupLabel}>Cognitive Tests</span>

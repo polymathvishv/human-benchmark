@@ -19,6 +19,7 @@ import {
   ExternalLink
 } from 'lucide-react';
 import SEO from '../components/SEO';
+import GooglePreferredSource from '../components/GooglePreferredSource';
 import DataVisualizer from '../components/science/DataVisualizer';
 import ArticleIllustration from '../components/science/ArticleIllustration';
 import { SCIENCE_ARTICLES } from '../data/scienceArticles';
@@ -429,6 +430,9 @@ export default function ScienceArticleDetail() {
             </div>
           </div>
         </section>
+
+        {/* ── Google Preferred Source Follow Box (GEO & AI Overviews) ── */}
+        <GooglePreferredSource variant="card" />
 
         {/* ── Related Articles from the Domain ── */}
         {relatedArticles.length > 0 && (
