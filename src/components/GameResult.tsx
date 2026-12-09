@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { RotateCcw, Home, Loader2, Swords } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import styles from './GameResult.module.css';
@@ -18,12 +19,39 @@ interface GameResultProps {
   shareConfig: ShareConfig;
 }
 
+const STICKY_HEADER_OFFSET = 72;
+
+function alignGameBoxIfNeeded(element: HTMLElement | null, maxTopVisible: number): void {
+  if (!element || typeof window === 'undefined') return;
+  const gameBox = (element.closest('[data-game-box="true"]') as HTMLElement | null) || element;
+  const rect = gameBox.getBoundingClientRect();
+
+  if (rect.top < STICKY_HEADER_OFFSET || rect.top > maxTopVisible) {
+    window.scrollBy({
+      top: rect.top - STICKY_HEADER_OFFSET,
+      behavior: 'auto',
+    });
+  }
+}
+
 export default function GameResult({ score, label, onRetry, icon, children, shareConfig }: GameResultProps) {
   const { isOpen, openShare, closeShare } = useShare();
+  const resultRef = useRef<HTMLDivElement>(null);
 
   // Auto-submit to battle room if in battle mode
   const numericScore = typeof shareConfig.score === 'number' ? shareConfig.score : null;
   const { status: battleStatus, roomCode: battleRoomCode } = useBattleAutoSubmit(shareConfig.gameId, numericScore);
+
+  // Keep the score + Try Again header framed inside the viewport if the player
+  // scrolled slightly while interacting with a tall mobile test grid.
+  useEffect(() => {
+    alignGameBoxIfNeeded(resultRef.current, Math.max(STICKY_HEADER_OFFSET + 1, window.innerHeight - 180));
+  }, []);
+
+  const handleRetryClick = () => {
+    alignGameBoxIfNeeded(resultRef.current, window.innerHeight * 0.45);
+    onRetry();
+  };
 
   const renderBattleBanner = () => {
     if (battleStatus === 'none' || battleStatus === 'idle' || battleStatus === 'wrong_game') return null;
@@ -84,46 +112,53 @@ export default function GameResult({ score, label, onRetry, icon, children, shar
   };
 
   return (
-    <div className={`${styles.resultContainer} glass`}>
-      <div className={styles.iconWrapper}>
-        {icon}
-      </div>
-      <h2 className={styles.score}>{score}</h2>
-      <p className={styles.label}>{label}</p>
-      
-      {children && (
-        <div className={styles.insightContainer}>
-          {children}
-        </div>
-      )}
+    <div ref={resultRef} className={`${styles.resultContainer} glass`}>
+      {/* Primary Game Box Summary & Controls (always visible without scrolling) */}
+      <div className={styles.primaryBox}>
+        {icon && (
+          <div className={styles.iconWrapper}>
+            {icon}
+          </div>
+        )}
+        <h2 className={styles.score}>{score}</h2>
+        <p className={styles.label}>{label}</p>
 
-      {/* Sign-up prompt for guest users */}
-      <SignUpPromptBanner />
-
-      {/* Referral Program Banner: Get 1 Month Ad-Free */}
-      <ReferralResultBanner />
-
-      {/* Battle Banner — shown above action buttons */}
-      {renderBattleBanner()}
-
-      <div className={styles.actions}>
-        <button onClick={onRetry} className={styles.retryBtn}>
-          <RotateCcw size={20} />
-          Try Again
-        </button>
-        <div style={{ display: 'flex', gap: '1rem' }}>
-          <ShareButton onClick={openShare} />
-          <Link to="/" className={styles.homeBtn}>
-            <Home size={20} />
-            Dashboard
-          </Link>
+        <div className={styles.actions}>
+          <button type="button" onClick={handleRetryClick} className={styles.retryBtn}>
+            <RotateCcw size={20} />
+            <span>Try Again</span>
+          </button>
+          <div className={styles.secondaryActions}>
+            <ShareButton onClick={openShare} variant="secondary" className={styles.shareBtn} />
+            <Link to="/" className={styles.homeBtn}>
+              <Home size={18} />
+              <span>Dashboard</span>
+            </Link>
+          </div>
         </div>
       </div>
 
-      <ShareModal 
-        isOpen={isOpen} 
-        onClose={closeShare} 
-        config={{...shareConfig, icon}} 
+      {/* Detailed Insights, Stats, and Banners below the primary game box */}
+      <div className={styles.detailsSection}>
+        {renderBattleBanner()}
+
+        {children && (
+          <div className={styles.insightContainer}>
+            {children}
+          </div>
+        )}
+
+        {/* Sign-up prompt for guest users */}
+        <SignUpPromptBanner />
+
+        {/* Referral Program Banner: Get 1 Month Ad-Free */}
+        <ReferralResultBanner />
+      </div>
+
+      <ShareModal
+        isOpen={isOpen}
+        onClose={closeShare}
+        config={{ ...shareConfig, icon }}
       />
     </div>
   );

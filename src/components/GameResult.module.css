@@ -2,31 +2,41 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 2.5rem 2rem;
+  padding: 2rem 2rem;
   width: 100%;
   text-align: center;
-  animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes slideUp {
   from {
     opacity: 0;
-    transform: translateY(20px);
+    transform: translateY(10px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
   }
 }
 
+.primaryBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 480px;
+}
+
 .iconWrapper {
   color: var(--primary-color);
-  margin-bottom: 1rem;
+  margin-bottom: 0.65rem;
 }
 
 .score {
-  font-size: 3.5rem;
+  font-size: 3.25rem;
   font-weight: 800;
+  line-height: 1.1;
   margin-bottom: 0.25rem;
   color: var(--primary-color);
 }
@@ -34,20 +44,7 @@
 .label {
   font-size: 1rem;
   color: var(--text-muted);
-  margin-bottom: 1.5rem;
-}
-
-.insightContainer {
-  width: 100%;
-  max-width: 480px;
-  margin-bottom: 1.5rem;
-  animation: fadeIn 0.4s ease forwards;
-  animation-delay: 0.2s;
-  opacity: 0;
-}
-
-@keyframes fadeIn {
-  to { opacity: 1; }
+  margin-bottom: 1.25rem;
 }
 
 .actions {
@@ -57,18 +54,28 @@
   max-width: 480px;
   flex-wrap: wrap;
   justify-content: center;
+  align-items: stretch;
 }
 
-.retryBtn, .shareBtn, .homeBtn {
+.secondaryActions {
+  display: flex;
+  gap: 0.75rem;
+  align-items: stretch;
+}
+
+.retryBtn,
+.shareBtn,
+.homeBtn {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  padding: 0.75rem 1.5rem;
+  padding: 0.75rem 1.35rem;
   border-radius: 10px;
   font-size: 0.9375rem;
   font-weight: 600;
   transition: all var(--transition-speed);
+  white-space: nowrap;
 }
 
 .retryBtn {
@@ -84,17 +91,6 @@
   transform: translateY(-1px);
 }
 
-.shareBtn {
-  background-color: white;
-  color: var(--primary-color);
-  border: 1px solid #e5e7eb;
-}
-
-.shareBtn:hover {
-  background-color: #f9fafb;
-  border-color: var(--primary-color);
-}
-
 .homeBtn {
   background-color: #f3f4f6;
   color: #374151;
@@ -104,34 +100,91 @@
   background-color: #e5e7eb;
 }
 
-@media (max-width: 480px) {
+.detailsSection {
+  width: 100%;
+  max-width: 480px;
+  margin-top: 1.5rem;
+  padding-top: 1.35rem;
+  border-top: 1px solid #e5e7eb;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.detailsSection> :last-child {
+  margin-bottom: 0;
+}
+
+.insightContainer {
+  width: 100%;
+  max-width: 480px;
+  margin-bottom: 1.5rem;
+  animation: fadeIn 0.35s ease forwards;
+  animation-delay: 0.1s;
+  opacity: 0;
+}
+
+.insightContainer> :first-child {
+  margin-top: 0;
+}
+
+@keyframes fadeIn {
+  to {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 520px) {
   .resultContainer {
-    padding: 2rem 1.25rem;
+    padding: 1.5rem 1rem;
+  }
+
+  .iconWrapper {
+    margin-bottom: 0.45rem;
   }
 
   .score {
     font-size: 2.5rem;
   }
 
+  .label {
+    font-size: 0.9375rem;
+    margin-bottom: 1rem;
+  }
+
   .actions {
     flex-direction: column;
     align-items: stretch;
+    gap: 0.6rem;
   }
 
-  .retryBtn,
+  .retryBtn {
+    width: 100%;
+    padding: 0.8rem 1.25rem;
+    font-size: 1rem;
+  }
+
+  .secondaryActions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem;
+    width: 100%;
+  }
+
   .shareBtn,
   .homeBtn {
     width: 100%;
+    padding: 0.65rem 0.75rem;
+    font-size: 0.875rem;
     justify-content: center;
   }
 
-  .actions > div {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    width: 100%;
+  .detailsSection {
+    margin-top: 1.25rem;
+    padding-top: 1.15rem;
   }
 }
+
 /* ── Battle Mode Banner ── */
 .battleBanner {
   width: 100%;
@@ -144,24 +197,25 @@
   gap: 0.85rem;
   font-size: 0.875rem;
   line-height: 1.5;
+  text-align: left;
   animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .battleBannerSubmitting {
-  background: rgba(59,130,246,0.08);
-  border: 1px solid rgba(59,130,246,0.2);
+  background: rgba(59, 130, 246, 0.08);
+  border: 1px solid rgba(59, 130, 246, 0.2);
   color: #3b82f6;
 }
 
 .battleBannerSuccess {
-  background: rgba(16,185,129,0.08);
-  border: 1px solid rgba(16,185,129,0.25);
+  background: rgba(16, 185, 129, 0.08);
+  border: 1px solid rgba(16, 185, 129, 0.25);
   color: #065f46;
 }
 
 .battleBannerError {
-  background: rgba(239,68,68,0.07);
-  border: 1px solid rgba(239,68,68,0.2);
+  background: rgba(239, 68, 68, 0.07);
+  border: 1px solid rgba(239, 68, 68, 0.2);
   color: #991b1b;
 }
 
@@ -190,8 +244,8 @@
   font-size: 0.82rem;
   font-weight: 700;
   color: #065f46;
-  background: rgba(16,185,129,0.12);
-  border: 1px solid rgba(16,185,129,0.25);
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.25);
   padding: 0.3rem 0.75rem;
   border-radius: 999px;
   text-decoration: none;
@@ -199,5 +253,5 @@
 }
 
 .battleRoomLink:hover {
-  background: rgba(16,185,129,0.22);
+  background: rgba(16, 185, 129, 0.22);
 }

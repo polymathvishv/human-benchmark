@@ -201,7 +201,7 @@ export default function GamePageLayout({
             )}
 
             {/* Game Area */}
-            <div className={styles.gameContainer}>
+            <div className={styles.gameContainer} data-game-box="true">
               <div className={styles.gameArea}>
                 {children}
               </div>
