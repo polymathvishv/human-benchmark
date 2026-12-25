@@ -2,7 +2,7 @@
  * useBattleAutoSubmit.ts
  *
  * Manages the "battle mode" lifecycle:
- *   1. BattleRoomPage stores {roomCode, playerName, gameId} in sessionStorage
+ *   1. BattleRoomPage stores {roomCode, playerName, gameId, teamId?, teamName?, teamColor?} in sessionStorage
  *   2. The game runs normally
  *   3. When GameResult mounts, this hook auto-submits the score to the battle room
  *   4. Clears the context after submission so it doesn't fire again on retry
@@ -15,6 +15,9 @@ export interface BattleContext {
   roomCode: string;
   playerName: string;
   gameId: string;
+  teamId?: string;
+  teamName?: string;
+  teamColor?: string;
 }
 
 const STORAGE_KEY = 'hb_battle_context';
@@ -92,7 +95,13 @@ export function useBattleAutoSubmit(gameId: string, numericScore: number | null)
           return;
         }
 
-        const result = await submitBattleScore(room.id, ctx.playerName, numericScore, room);
+        const result = await submitBattleScore(
+          room.id,
+          ctx.playerName,
+          numericScore,
+          room,
+          ctx.teamId ?? null
+        );
 
         if (result.success) {
           setStatus('success');
@@ -102,6 +111,9 @@ export function useBattleAutoSubmit(gameId: string, numericScore: number | null)
             duplicate_name: 'success', // Already submitted — show room link anyway
             expired: 'error',
             full: 'error',
+            team_required: 'error',
+            invalid_team: 'error',
+            invalid_score: 'error',
             error: 'error',
           };
           setStatus(errMap[result.reason] || 'error');

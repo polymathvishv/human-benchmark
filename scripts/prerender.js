@@ -53,6 +53,7 @@ const STATIC_ROUTES = [
   '/contact',
   '/leaderboard',
   '/battle',
+  '/teams',
   '/dashboard',
   '/404',
 ]

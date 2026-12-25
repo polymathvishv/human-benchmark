@@ -12,6 +12,9 @@ export default function Footer() {
               <img src="/logo.webp" alt="Human Benchmark Logo" className={styles.brandLogo} />
               <span className={styles.brandName}>Human Benchmark</span>
             </Link>
+            <p className={styles.brandTagline}>
+              Precision cognitive benchmarking, live global leaderboards, and peer-reviewed brain science.
+            </p>
             <GooglePreferredSource variant="footer" />
           </div>
           <div className={styles.linksWrapper}>
@@ -43,6 +46,7 @@ export default function Footer() {
               <span className={styles.linkGroupLabel}>Platform</span>
               <Link to="/about" className={styles.link}>About Human Benchmark</Link>
               <Link to="/leaderboard" className={styles.link}>Global Leaderboard</Link>
+              <Link to="/teams" className={styles.link}>Global Teams</Link>
               <Link to="/battle" className={styles.link}>Multiplayer Battles</Link>
               <Link to="/contact" className={styles.link}>Contact &amp; Support</Link>
             </div>

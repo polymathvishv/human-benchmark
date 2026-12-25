@@ -24,6 +24,7 @@ const CORE_ROUTES = [
   { path: '/schulte-table', priority: '0.9', changefreq: 'weekly' },
   { path: '/typing', priority: '0.9', changefreq: 'weekly' },
   { path: '/mobile-typing', priority: '0.9', changefreq: 'weekly' },
+  { path: '/teams', priority: '0.9', changefreq: 'daily' },
   { path: '/battle', priority: '0.8', changefreq: 'daily' },
   { path: '/science', priority: '0.9', changefreq: 'weekly' },
   { path: '/about', priority: '0.7', changefreq: 'monthly' },

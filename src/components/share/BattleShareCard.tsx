@@ -1,18 +1,33 @@
-import { Swords } from 'lucide-react';
+import { Swords, Shield } from 'lucide-react';
 import styles from './BattleShareCard.module.css';
 
 export interface BattleShareCardScoreItem {
   id?: number | string;
   playerName: string;
   scoreFormatted: string;
+  teamName?: string | null;
+  teamColor?: string | null;
+}
+
+export interface BattleShareCardTeamItem {
+  id: string;
+  name: string;
+  color: string;
+  teamCode?: string | null;
+  playerCount: number;
+  avgFormatted: string | null;
 }
 
 interface BattleShareCardProps {
   roomCode: string;
+  title?: string | null;
   gameName: string;
   hostName: string;
+  mode?: 'solo' | 'team';
+  isPermanent?: boolean;
   scores: BattleShareCardScoreItem[];
-  maxPlayers: number;
+  teamStandings?: BattleShareCardTeamItem[];
+  maxPlayers: number | null;
   id?: string;
 }
 
@@ -31,13 +46,20 @@ const AVATAR_COLORS = [
 
 export default function BattleShareCard({
   roomCode,
+  title,
   gameName,
   hostName,
+  mode = 'solo',
+  isPermanent = false,
   scores,
+  teamStandings = [],
   maxPlayers,
   id,
 }: BattleShareCardProps) {
-  const displayScores = scores.slice(0, 5); // Show top 5 in visual card
+  const isTeamMode = mode === 'team';
+  const heading = title?.trim() || `${gameName} ${isTeamMode ? 'Team Battle' : 'Battle'}`;
+  const displayScores = scores.slice(0, 5); // Show top 5 players in solo mode
+  const displayTeams = teamStandings.slice(0, 5); // Show top 5 teams in team mode
 
   return (
     <div id={id} className={styles.cardContainer}>
@@ -50,34 +72,91 @@ export default function BattleShareCard({
           <img src="/logo.webp" alt="Human Benchmark" className={styles.brandLogo} />
           <span className={styles.brandTitle}>Human Benchmark</span>
         </div>
-        <span className={styles.battleBadge}>
-          <Swords size={12} />
-          Battle Room
+        <span className={`${styles.battleBadge} ${isTeamMode ? styles.battleBadgeTeam : ''}`}>
+          {isTeamMode ? <Shield size={12} /> : <Swords size={12} />}
+          {isTeamMode ? 'Team Battle' : 'Battle Room'}
         </span>
       </div>
 
       {/* Room Information */}
       <div className={styles.roomBanner}>
-        <div className={styles.gameName}>{gameName} Battle</div>
+        <div className={styles.gameName}>{heading}</div>
         <div className={styles.metaRow}>
           <span className={`${styles.metaPill} ${styles.metaPillGreen}`}>
             Room: {roomCode}
           </span>
+          {title?.trim() && (
+            <span className={styles.metaPill}>{gameName}</span>
+          )}
           <span className={styles.metaPill}>
             Host: {hostName}
           </span>
           <span className={styles.metaPill}>
-            {scores.length} / {maxPlayers} Players
+            {isTeamMode
+              ? `${scores.length} Players · ${teamStandings.length} Teams · ∞`
+              : `${scores.length} / ${maxPlayers ?? 100} Players`}
           </span>
+          {isPermanent && (
+            <span className={`${styles.metaPill} ${styles.metaPillGreen}`}>
+              Live Forever · ∞
+            </span>
+          )}
         </div>
       </div>
 
       {/* Ranked Leaderboard */}
       <div className={styles.leaderboardList}>
-        {scores.length === 0 ? (
+        {isTeamMode ? (
+          displayTeams.length === 0 ? (
+            <div className={styles.emptyState}>
+              No teams created yet.<br />
+              Create a team &amp; invite unlimited players!
+            </div>
+          ) : (
+            displayTeams.map((team, idx) => {
+              const hasScores = team.playerCount > 0 && team.avgFormatted !== null;
+              const rank = idx + 1;
+              const isWinner = hasScores && rank === 1;
+              const rankSymbol = !hasScores
+                ? '—'
+                : rank === 1
+                  ? '🥇'
+                  : rank === 2
+                    ? '🥈'
+                    : rank === 3
+                      ? '🥉'
+                      : `#${rank}`;
+
+              return (
+                <div
+                  key={team.id}
+                  className={`${styles.rankRow} ${isWinner ? styles.rankRowWinner : ''}`}
+                >
+                  <div className={styles.playerLeft}>
+                    <span className={styles.rankIndicator}>{rankSymbol}</span>
+                    <span
+                      className={styles.teamDot}
+                      style={{ backgroundColor: team.color }}
+                    />
+                    <div className={styles.teamTextCol}>
+                      <span className={styles.playerName}>{team.name}</span>
+                      <span className={styles.teamMeta}>
+                        {team.playerCount} player{team.playerCount === 1 ? '' : 's'}
+                        {team.teamCode ? ` · Code: ${team.teamCode}` : ''}
+                      </span>
+                    </div>
+                  </div>
+                  <span className={styles.playerScore}>
+                    {hasScores ? team.avgFormatted : '—'}
+                  </span>
+                </div>
+              );
+            })
+          )
+        ) : scores.length === 0 ? (
           <div className={styles.emptyState}>
             No scores submitted yet.<br />
-            Be the first to join & claim #1!
+            Be the first to join &amp; claim #1!
           </div>
         ) : (
           displayScores.map((entry, idx) => {
@@ -116,7 +195,9 @@ export default function BattleShareCard({
       {/* Footer */}
       <div className={styles.cardFooter}>
         <span className={styles.footerBrand}>humanbenchmark.in/battle/{roomCode}</span>
-        <span className={styles.footerCta}>Join & beat the board →</span>
+        <span className={styles.footerCta}>
+          {isTeamMode ? 'Pick a team & play →' : 'Join & beat the board →'}
+        </span>
       </div>
     </div>
   );

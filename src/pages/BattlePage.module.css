@@ -6,9 +6,9 @@
 .hero {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(135deg, #030f07 0%, #042010 25%, #064e3b 55%, #0a5c45 80%, #0d7a5c 100%);
+  background: linear-gradient(135deg, #050912 0%, #071923 42%, #064e3b 100%);
   min-height: 320px;
-  border-bottom: 1px solid rgba(255,255,255,0.08);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .heroGlow {
@@ -41,25 +41,27 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  background: rgba(16,185,129,0.15);
-  border: 1px solid rgba(16,185,129,0.25);
-  color: rgba(110,231,183,0.9);
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.28);
+  color: #6ee7b7;
+  font-family: var(--font-mono);
   font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.15em;
+  font-weight: 600;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  padding: 0.35rem 0.85rem;
+  padding: 0.36rem 0.9rem;
   border-radius: 999px;
   margin-bottom: 1.25rem;
 }
 
 .heroTitle {
-  font-size: clamp(2rem, 5vw, 3.5rem);
-  font-weight: 900;
+  font-family: var(--font-display);
+  font-size: clamp(2.15rem, 5vw, 3.6rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
   color: #fff;
-  line-height: 1.1;
+  line-height: 1.06;
   margin-bottom: 1rem;
-  text-shadow: 0 2px 20px rgba(0,0,0,0.5);
 }
 
 .heroSubtitle {
@@ -94,46 +96,836 @@
 
 /* ── Stats Strip ── */
 .statsStrip {
-  background: var(--bg-secondary);
-  border-bottom: 1px solid rgba(0,0,0,0.07);
-  padding: 2rem 1.5rem;
+  background: #ffffff;
+  border-bottom: 1px solid var(--border-color);
+  padding: 1.85rem 1.5rem;
 }
 
 .statsGrid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 1.5rem;
-  max-width: 700px;
+  max-width: 760px;
   margin: 0 auto;
   text-align: center;
 }
 
 .statNumber {
-  font-size: 2rem;
-  font-weight: 900;
-  color: var(--primary-color);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.85rem;
+  font-weight: 700;
+  color: var(--ink-primary);
   line-height: 1;
   margin-bottom: 0.35rem;
 }
 
 .statLabel {
-  font-size: 0.8rem;
+  font-size: 0.78rem;
+  font-weight: 500;
   color: var(--text-muted);
 }
 
 /* ── Main content area ── */
 .mainArea {
-  background: #050812;
+  background: #060a13;
   padding: 4rem 0 5rem;
 }
 
 .mainInner {
-  max-width: 960px;
+  max-width: 1120px;
   margin: 0 auto;
   padding: 0 1.5rem;
   display: flex;
   flex-direction: column;
-  gap: 5rem;
+  gap: 4.25rem;
+}
+
+/* ── Search & Join by Code Bar ── */
+.discoveryBar {
+  background: #0c1220;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 22px;
+  padding: 1.5rem;
+  box-shadow: 0 20px 44px -20px rgba(0, 0, 0, 0.65);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.discoveryGrid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 1.25rem;
+}
+
+.discoveryBox {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.searchInputWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.searchInputIcon {
+  position: absolute;
+  left: 0.9rem;
+  color: rgba(148, 163, 184, 0.7);
+  pointer-events: none;
+}
+
+.discoveryInput {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 0.8rem 2.2rem 0.8rem 2.5rem;
+  font-size: 0.88rem;
+  color: #fff;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.discoveryInput::placeholder {
+  color: rgba(148, 163, 184, 0.55);
+}
+
+.discoveryInput:focus {
+  border-color: #10b981;
+}
+
+.clearSearchBtn {
+  position: absolute;
+  right: 0.75rem;
+  color: rgba(148, 163, 184, 0.7);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0.2rem;
+  display: flex;
+  align-items: center;
+}
+
+.clearSearchBtn:hover {
+  color: #fff;
+}
+
+.codeJoinRow {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.codeInput {
+  flex: 1;
+  min-width: 0;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 0.8rem 0.95rem;
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #fff;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.codeInput::placeholder {
+  font-family: var(--font-family);
+  text-transform: none;
+  letter-spacing: 0;
+  color: rgba(148, 163, 184, 0.55);
+}
+
+.codeInput:focus {
+  border-color: #60a5fa;
+}
+
+.codeJoinBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  background: #3b82f6;
+  color: #fff;
+  font-size: 0.86rem;
+  font-weight: 700;
+  padding: 0.78rem 1.2rem;
+  border-radius: 12px;
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.18s ease;
+}
+
+.codeJoinBtn:hover:not(:disabled) {
+  background: #2563eb;
+  transform: translateY(-1px);
+}
+
+.codeJoinBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.codeErrorMsg {
+  margin-top: 0.45rem;
+  font-size: 0.76rem;
+  color: #f87171;
+}
+
+.gameFilterStrip {
+  display: flex;
+  gap: 0.45rem;
+  overflow-x: auto;
+  padding-top: 0.35rem;
+  scrollbar-width: none;
+}
+
+.gameFilterStrip::-webkit-scrollbar {
+  display: none;
+}
+
+.gameFilterChip {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: rgba(203, 213, 225, 0.82);
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.34rem 0.8rem;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.gameFilterChip:hover {
+  background: rgba(255, 255, 255, 0.09);
+  color: #fff;
+}
+
+.gameFilterChipActive {
+  background: rgba(16, 185, 129, 0.18);
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #6ee7b7;
+}
+
+/* ── Directory Sections (Top Teams + Live Battles) ── */
+.directorySection {
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+}
+
+.directoryHeader {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.headerCtaLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: rgba(59, 130, 246, 0.14);
+  border: 1px solid rgba(96, 165, 250, 0.35);
+  color: #93c5fd;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  transition: all 0.15s ease;
+}
+
+.headerCtaLink:hover {
+  background: rgba(59, 130, 246, 0.24);
+  color: #dbeafe;
+}
+
+.permanentPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(52, 211, 153, 0.3);
+  padding: 0.32rem 0.8rem;
+  border-radius: 999px;
+}
+
+.migrationNote {
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: #fde68a;
+  font-size: 0.83rem;
+  padding: 0.85rem 1.15rem;
+  border-radius: 12px;
+  line-height: 1.5;
+}
+
+.migrationNote code {
+  font-family: var(--font-mono);
+  background: rgba(0, 0, 0, 0.3);
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+}
+
+.dirLoading,
+.dirEmpty {
+  background: #0c1220;
+  border: 1px dashed rgba(255, 255, 255, 0.14);
+  border-radius: 18px;
+  padding: 2.5rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  text-align: center;
+  color: rgba(148, 163, 184, 0.85);
+}
+
+.dirEmptyTitle {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: #fff;
+  margin: 0;
+}
+
+.dirEmptySub {
+  font-size: 0.83rem;
+  color: rgba(148, 163, 184, 0.78);
+  max-width: 460px;
+  margin: 0;
+}
+
+/* ── Top Global Teams Cards ── */
+.topTeamsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+}
+
+.topTeamCard {
+  position: relative;
+  background: #0c1220;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 18px;
+  padding: 1.15rem 1.2rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+  overflow: hidden;
+  transition: transform 0.2s var(--ease-out-expo), border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.topTeamCard:hover {
+  transform: translateY(-3px);
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 18px 36px -16px rgba(0, 0, 0, 0.7);
+}
+
+.topTeamAccent {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+}
+
+.topTeamHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.topTeamTitleGroup {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.topTeamRank {
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #e2e8f0;
+  flex-shrink: 0;
+}
+
+.topTeamDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.topTeamNameWrap {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.topTeamNameRow {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.ownerBadge {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #93c5fd;
+  background: rgba(59, 130, 246, 0.16);
+  border: 1px solid rgba(96, 165, 250, 0.35);
+  padding: 0.08rem 0.38rem;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.topTeamName {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topTeamRoom {
+  font-size: 0.72rem;
+  color: rgba(148, 163, 184, 0.78);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.teamCodePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: rgba(203, 213, 225, 0.9);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 0.2rem 0.45rem;
+  border-radius: 6px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.teamCodePill:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+
+.topTeamStats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.65rem;
+  padding: 0.65rem 0.75rem;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 12px;
+}
+
+.topTeamStat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.topTeamStatVal {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.infTiny {
+  font-size: 0.75rem;
+  color: rgba(148, 163, 184, 0.65);
+}
+
+.topTeamStatValAccent {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #34d399;
+}
+
+.topTeamStatLbl {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: rgba(148, 163, 184, 0.68);
+}
+
+.topTeamFooterRow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: auto;
+}
+
+.topTeamPlayBtn {
+  flex: 1;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.3);
+  color: #6ee7b7;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 0.56rem 0.9rem;
+  border-radius: 10px;
+  text-decoration: none;
+  transition: all 0.18s ease;
+}
+
+.topTeamPlayBtn:hover {
+  background: #10b981;
+  color: #052e1e;
+  border-color: #10b981;
+}
+
+.cardDeleteIconBtn {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.28);
+  color: #fca5a5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.cardDeleteIconBtn:hover {
+  background: rgba(239, 68, 68, 0.22);
+  border-color: rgba(248, 113, 113, 0.5);
+  color: #fff;
+}
+
+.cardConfirmDelete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: auto;
+  padding: 0.52rem 0.7rem;
+  border-radius: 10px;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.32);
+}
+
+.cardConfirmText {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #fecaca;
+}
+
+.cardConfirmActions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.confirmDeleteBtn {
+  background: #ef4444;
+  border: none;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.32rem 0.65rem;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.confirmDeleteBtn:hover:not(:disabled) {
+  background: #dc2626;
+}
+
+.confirmDeleteBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.cancelDeleteBtn {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #e2e8f0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.3rem 0.6rem;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.cancelDeleteBtn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.dirErrorBanner {
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.32);
+  color: #fecaca;
+  font-size: 0.82rem;
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+}
+
+/* ── Live Permanent Battle Room Cards ── */
+.roomsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.15rem;
+}
+
+.roomCard {
+  background: #0c1220;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 20px;
+  padding: 1.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  text-decoration: none;
+  transition: transform 0.2s var(--ease-out-expo), border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.roomCard:hover {
+  transform: translateY(-3px);
+  border-color: rgba(52, 211, 153, 0.4);
+  box-shadow: 0 20px 40px -18px rgba(16, 185, 129, 0.25);
+}
+
+.roomCardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.roomCardBadges {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.roomLiveBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.3);
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+}
+
+.roomLiveDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #34d399;
+}
+
+.roomCodeTag {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: rgba(203, 213, 225, 0.85);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 0.2rem 0.5rem;
+  border-radius: 6px;
+}
+
+.roomGameTag {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #93c5fd;
+}
+
+.roomCardTitle {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #fff;
+  margin: 0;
+}
+
+.roomCardTeams {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 12px;
+  padding: 0.7rem 0.85rem;
+}
+
+.roomTeamPreviewRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+}
+
+.roomTeamPreviewLeft {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.roomTeamPreviewName {
+  color: #f1f5f9;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.roomTeamPreviewCnt {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: rgba(148, 163, 184, 0.75);
+}
+
+.roomTeamPreviewAvg {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #34d399;
+}
+
+.roomNoTeams,
+.roomMoreTeams {
+  font-size: 0.75rem;
+  color: rgba(148, 163, 184, 0.72);
+}
+
+.roomCardFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  margin-top: auto;
+}
+
+.roomCardPlayers {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  color: rgba(148, 163, 184, 0.85);
+}
+
+.roomCardJoin {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #34d399;
+}
+
+/* ── Rivalry Presets & Public Toggle ── */
+.presetsRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.presetChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: rgba(59, 130, 246, 0.12);
+  border: 1px solid rgba(96, 165, 250, 0.32);
+  color: #bfdbfe;
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 0.4rem 0.78rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.presetChip:hover {
+  background: rgba(59, 130, 246, 0.24);
+  border-color: rgba(96, 165, 250, 0.55);
+  color: #fff;
+}
+
+.publicToggleRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  font-size: 0.78rem;
+  color: rgba(203, 213, 225, 0.85);
+  line-height: 1.45;
+  cursor: pointer;
+  padding-top: 0.35rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.publicToggleRow strong {
+  color: #fff;
+}
+
+.publicCheckbox {
+  accent-color: #10b981;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  flex-shrink: 0;
+  cursor: pointer;
 }
 
 /* ── Create + How It Works grid ── */
@@ -145,27 +937,31 @@
 }
 
 .sectionLabel {
+  font-family: var(--font-mono);
   font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.15em;
+  font-weight: 600;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: #34d399;
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.45rem;
 }
 
 .sectionTitle {
-  font-size: 1.75rem;
-  font-weight: 900;
+  font-family: var(--font-display);
+  font-size: 1.8rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
   color: #fff;
   margin-bottom: 1.5rem;
 }
 
 /* ── Form Card ── */
 .formCard {
-  background: #0f1117;
-  border: 1px solid rgba(255,255,255,0.08);
-  border-radius: 20px;
+  background: #0c1220;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 22px;
   overflow: hidden;
+  box-shadow: 0 24px 48px -20px rgba(0, 0, 0, 0.65);
 }
 
 .formCardAccent {
@@ -205,6 +1001,263 @@
 
 .nameInput::placeholder { color: rgba(156,163,175,0.5); }
 .nameInput:focus { border-color: #10b981; }
+
+/* ── Battle Mode Selector ── */
+.modeGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+}
+
+.modeCard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  padding: 0.9rem 1rem;
+  border-radius: 14px;
+  border: 1.5px solid rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.03);
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.18s ease;
+}
+
+.modeCard:hover {
+  border-color: rgba(255,255,255,0.22);
+  background: rgba(255,255,255,0.06);
+}
+
+.modeCardActive {
+  border-color: #10b981;
+  background: rgba(16,185,129,0.12);
+  box-shadow: 0 0 0 1px rgba(16,185,129,0.25);
+}
+
+.modeCardActiveTeam {
+  border-color: #3b82f6;
+  background: rgba(59,130,246,0.12);
+  box-shadow: 0 0 0 1px rgba(59,130,246,0.28);
+}
+
+.modeCardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: 0.15rem;
+}
+
+.modeCardIcon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: rgba(16,185,129,0.15);
+  color: #34d399;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modeCardIconTeam {
+  background: rgba(59,130,246,0.18);
+  color: #60a5fa;
+}
+
+.modeLimitBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.65rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #34d399;
+  background: rgba(16,185,129,0.12);
+  border: 1px solid rgba(16,185,129,0.28);
+  padding: 0.18rem 0.5rem;
+  border-radius: 999px;
+}
+
+.modeLimitBadgeTeam {
+  color: #93c5fd;
+  background: rgba(59,130,246,0.16);
+  border-color: rgba(59,130,246,0.35);
+}
+
+.modeCardTitle {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #fff;
+}
+
+.modeCardDesc {
+  font-size: 0.74rem;
+  color: rgba(156,163,175,0.85);
+  line-height: 1.4;
+}
+
+/* ── Teams Builder ── */
+.teamsBuilder {
+  background: rgba(59,130,246,0.06);
+  border: 1px solid rgba(59,130,246,0.22);
+  border-radius: 14px;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.teamsBuilderHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.unlimitedHint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #93c5fd;
+}
+
+.teamDraftList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.teamDraftRow {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.colorCycleBtn {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 2px solid rgba(255,255,255,0.35);
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.colorCycleBtn:hover {
+  transform: scale(1.08);
+  border-color: #fff;
+}
+
+.teamNameInput {
+  flex: 1;
+  min-width: 0;
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 10px;
+  padding: 0.6rem 0.85rem;
+  font-size: 0.85rem;
+  color: #fff;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.teamNameInput::placeholder {
+  color: rgba(156,163,175,0.45);
+}
+
+.teamNameInput:focus {
+  border-color: #60a5fa;
+}
+
+.removeTeamBtn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  color: rgba(209,213,219,0.75);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.removeTeamBtn:hover {
+  background: rgba(239,68,68,0.15);
+  border-color: rgba(239,68,68,0.35);
+  color: #f87171;
+}
+
+.addTeamBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  width: fit-content;
+  background: rgba(59,130,246,0.14);
+  border: 1px dashed rgba(96,165,250,0.45);
+  color: #93c5fd;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.48rem 0.85rem;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.addTeamBtn:hover {
+  background: rgba(59,130,246,0.22);
+  color: #bfdbfe;
+}
+
+.teamsHelperText {
+  font-size: 0.72rem;
+  color: rgba(156,163,175,0.8);
+  line-height: 1.45;
+  margin: 0;
+}
+
+/* ── Rules Grid ── */
+.rulesGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+}
+
+.ruleCard {
+  background: #0f1117;
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 14px;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.ruleCardHeader {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.ruleCardTitle {
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.ruleCardDesc {
+  color: rgba(156,163,175,0.85);
+  font-size: 0.8rem;
+  line-height: 1.55;
+  margin: 0;
+}
 
 /* ── Test Picker Grid ── */
 .testGrid {
@@ -246,9 +1299,105 @@
   flex-shrink: 0;
 }
 
+/* ── Account Required Notice (Team Creation) ── */
+.authNoticeCard {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  background: rgba(59, 130, 246, 0.09);
+  border: 1px solid rgba(96, 165, 250, 0.34);
+  border-radius: 14px;
+  padding: 1rem 1.05rem;
+}
+
+.authNoticeIcon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(59, 130, 246, 0.2);
+  border: 1px solid rgba(96, 165, 250, 0.35);
+  color: #93c5fd;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.authNoticeBody {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.authNoticeTitle {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: #fff;
+  margin: 0;
+}
+
+.authNoticeText {
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: rgba(203, 213, 225, 0.88);
+  margin: 0;
+}
+
+.authNoticeActions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.25rem;
+}
+
+.authPrimaryBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  background: #3b82f6;
+  border: none;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.48rem 0.9rem;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.authPrimaryBtn:hover {
+  background: #2563eb;
+}
+
+.authSecondaryBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #e2e8f0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.46rem 0.88rem;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.authSecondaryBtn:hover {
+  background: rgba(255, 255, 255, 0.13);
+  color: #fff;
+}
+
 /* ── Create Button ── */
 .createBtn {
   width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
   background: #10b981;
   color: #fff;
   font-size: 1rem;
@@ -258,6 +1407,14 @@
   border: none;
   cursor: pointer;
   transition: all 0.2s ease;
+}
+
+.createBtnLocked {
+  background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+}
+
+.createBtnLocked:hover:not(:disabled) {
+  background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
 }
 
 .createBtn:hover:not(:disabled) {
@@ -322,7 +1479,21 @@
 }
 
 /* ── Responsive ── */
+@media (max-width: 960px) {
+  .topTeamsGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .discoveryGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 768px) {
+  .roomsGrid {
+    grid-template-columns: 1fr;
+  }
+
   .createGrid {
     grid-template-columns: 1fr;
   }
@@ -341,6 +1512,22 @@
 }
 
 @media (max-width: 480px) {
+  .topTeamsGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .codeJoinRow {
+    flex-direction: column;
+  }
+
+  .codeJoinBtn {
+    width: 100%;
+  }
+
+  .modeGrid {
+    grid-template-columns: 1fr;
+  }
+
   .heroInner {
     padding: 2.5rem 1rem 2rem;
   }

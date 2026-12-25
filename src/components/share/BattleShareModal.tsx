@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { X, Trophy } from 'lucide-react';
 import BattleShareCard from './BattleShareCard';
 import type { BattleRoomWithScores } from '../../services/battleService';
-import { formatBattleScore } from '../../services/battleService';
+import { formatBattleScore, formatBattleAverage } from '../../services/battleService';
 import { getBattleShareUrl } from '../../services/shareService';
 import { INVITATION_COPY } from '../../services/imageShareService';
 import ImageShareActions from './ImageShareActions';
@@ -38,6 +38,18 @@ export default function BattleShareModal({
     id: s.id,
     playerName: s.playerName,
     scoreFormatted: formatBattleScore(room.gameId, s.score),
+    teamName: s.teamName,
+    teamColor: s.teamColor,
+  }));
+
+  const formattedTeams = room.teamStandings.map(t => ({
+    id: t.team.id,
+    name: t.team.name,
+    color: t.team.color,
+    teamCode: t.team.teamCode,
+    playerCount: t.playerCount,
+    avgFormatted:
+      t.averageScore !== null ? formatBattleAverage(room.gameId, t.averageScore) : null,
   }));
 
   const invitationText = INVITATION_COPY.battle(room.gameName, room.roomCode);
@@ -77,9 +89,13 @@ export default function BattleShareModal({
           <div ref={cardRef}>
             <BattleShareCard
               roomCode={room.roomCode}
+              title={room.title}
               gameName={room.gameName}
               hostName={room.hostName}
+              mode={room.mode}
+              isPermanent={room.isPermanent}
               scores={formattedScores}
+              teamStandings={formattedTeams}
               maxPlayers={room.maxPlayers}
             />
           </div>

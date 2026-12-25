@@ -1,22 +1,25 @@
 import { useState, useEffect, useCallback } from 'react';
-import { saveCloudScore } from '../services/scoreService';
+import { saveCloudScore, isValidGameScore } from '../services/scoreService';
 import { supabase } from '../lib/supabase';
 import { checkAndProcessReferralReward } from '../services/referralService';
 
 const isBrowser = typeof window !== 'undefined';
 
+function readValidLocalScore(gameId: string): number | null {
+  if (!isBrowser) return null;
+  const saved = localStorage.getItem(`hb-score-${gameId}`);
+  if (saved === null) return null;
+  const num = Number(saved);
+  return isValidGameScore(gameId, num) ? num : null;
+}
+
 export function useHighScore(gameId: string, isHigherBetter: boolean = true) {
-  const [highScore, setHighScore] = useState<number | null>(() => {
-    if (!isBrowser) return null;
-    const saved = localStorage.getItem(`hb-score-${gameId}`);
-    return saved ? Number(saved) : null;
-  });
+  const [highScore, setHighScore] = useState<number | null>(() => readValidLocalScore(gameId));
 
   // Listen for sync events (when cloud scores are merged or migrated)
   useEffect(() => {
     const handleSync = () => {
-      const saved = localStorage.getItem(`hb-score-${gameId}`);
-      setHighScore(saved ? Number(saved) : null);
+      setHighScore(readValidLocalScore(gameId));
     };
 
     window.addEventListener('hb-scores-synced', handleSync);
@@ -28,6 +31,9 @@ export function useHighScore(gameId: string, isHigherBetter: boolean = true) {
   }, [gameId]);
 
   const saveScore = useCallback((newScore: number) => {
+    // Reject impossible scores (e.g. < 50 ms on reaction time tests)
+    if (!isValidGameScore(gameId, newScore)) return;
+
     // Process referral reward check whenever a user finishes a test
     if (isBrowser) {
       supabase.auth.getSession().then(({ data: { session } }) => {
@@ -72,9 +78,7 @@ export function useHighScore(gameId: string, isHigherBetter: boolean = true) {
 }
 
 export function getHighScore(gameId: string): number | null {
-  if (typeof window === 'undefined') return null;
-  const saved = localStorage.getItem(`hb-score-${gameId}`);
-  return saved ? Number(saved) : null;
+  return readValidLocalScore(gameId);
 }
 
 

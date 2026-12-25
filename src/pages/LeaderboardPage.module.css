@@ -19,27 +19,27 @@
 .heroBadge {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.45rem;
   background: rgba(37, 99, 235, 0.08);
-  border: 1px solid rgba(37, 99, 235, 0.2);
-  color: var(--primary-color, #2563eb);
-  padding: 0.35rem 1rem;
+  border: 1px solid rgba(37, 99, 235, 0.18);
+  color: var(--primary-color);
+  padding: 0.34rem 0.9rem;
   border-radius: 999px;
-  font-size: 0.85rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   margin-bottom: 1rem;
 }
 
 .heroTitle {
-  font-size: 2.75rem;
-  font-weight: 900;
-  letter-spacing: -0.03em;
+  font-family: var(--font-display);
+  font-size: clamp(2.1rem, 4.5vw, 3rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
   margin-bottom: 0.75rem;
-  background: linear-gradient(135deg, var(--text-main, #0f172a) 30%, #3b82f6 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--ink-primary);
 }
 
 .heroSubtitle {
@@ -133,20 +133,21 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
-  color: white;
+  background: var(--ink-primary);
+  color: #ffffff;
   text-decoration: none;
-  padding: 0.65rem 1.25rem;
-  border-radius: 12px;
-  font-size: 0.9rem;
-  font-weight: 700;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
-  transition: all 0.2s ease;
+  padding: 0.65rem 1.3rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  box-shadow: 0 6px 16px -4px rgba(9, 13, 22, 0.32);
+  transition: all 0.2s var(--ease-out-expo);
 }
 
 .playTestBtn:hover {
+  background: #1e293b;
   transform: translateY(-2px);
-  box-shadow: 0 6px 18px rgba(124, 58, 237, 0.35);
+  box-shadow: 0 10px 22px -6px rgba(9, 13, 22, 0.42);
   color: white;
 }
 
@@ -274,9 +275,11 @@
 }
 
 .podiumScore {
-  font-size: 1.35rem;
-  font-weight: 900;
-  color: var(--primary-color, #2563eb);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--primary-color);
   margin-bottom: 0.35rem;
 }
 
@@ -394,9 +397,11 @@
 }
 
 .scoreCol {
-  font-weight: 800;
-  font-size: 1.05rem;
-  color: var(--primary-color, #2563eb);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: 0.96rem;
+  color: var(--primary-color);
 }
 
 .dateCol {
@@ -455,8 +460,10 @@
 }
 
 .statValue {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 1.25rem;
-  font-weight: 800;
+  font-weight: 700;
   color: white;
 }
 

@@ -10,6 +10,8 @@ import { GAME_FAQS } from '../../data/gameFaqs';
 import { useHighScore } from '../../hooks/useHighScore';
 import soundService from '../../services/soundService';
 
+import { MIN_REACTION_TIME_MS } from '../../services/scoreService';
+
 type GameState = 'waiting' | 'ready' | 'now' | 'too_early' | 'attempt_result' | 'result';
 
 export default function ReactionTime() {
@@ -64,7 +66,17 @@ export default function ReactionTime() {
     } else if (gameState === 'now') {
       const endTime = performance.now();
       const rawScore = Math.floor(endTime - startTimeRef.current);
-      const currentScore = Math.max(0, rawScore - 60); // Account for 60ms device latency
+
+      // Reject physically impossible anticipations (< 50 ms)
+      if (rawScore < MIN_REACTION_TIME_MS) {
+        clearAllTimers();
+        soundService.playReactionEarly();
+        setGameState('too_early');
+        return;
+      }
+
+      // Account for 60ms device latency while enforcing the 50 ms minimum floor
+      const currentScore = Math.max(MIN_REACTION_TIME_MS, rawScore - 60);
       const newAttempts = [...attempts, currentScore];
       setAttempts(newAttempts);
 

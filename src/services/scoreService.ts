@@ -1,14 +1,17 @@
 import { supabase } from '../lib/supabase';
 
+export const MIN_REACTION_TIME_MS = 50;
+
 export interface GameScoreConfig {
   id: string;
   isLowerBetter: boolean;
+  minValidScore?: number;
 }
 
 export const GAME_SCORE_CONFIGS: Record<string, GameScoreConfig> = {
-  'reaction-time': { id: 'reaction-time', isLowerBetter: true },
-  'audio-reaction-time': { id: 'audio-reaction-time', isLowerBetter: true },
-  'choice-reaction-time': { id: 'choice-reaction-time', isLowerBetter: true },
+  'reaction-time': { id: 'reaction-time', isLowerBetter: true, minValidScore: MIN_REACTION_TIME_MS },
+  'audio-reaction-time': { id: 'audio-reaction-time', isLowerBetter: true, minValidScore: MIN_REACTION_TIME_MS },
+  'choice-reaction-time': { id: 'choice-reaction-time', isLowerBetter: true, minValidScore: MIN_REACTION_TIME_MS },
   'stroop-test': { id: 'stroop-test', isLowerBetter: true },
   'aim-trainer': { id: 'aim-trainer', isLowerBetter: true },
   'sequence-memory': { id: 'sequence-memory', isLowerBetter: false },
@@ -23,6 +26,19 @@ export const GAME_SCORE_CONFIGS: Record<string, GameScoreConfig> = {
   'mobile-typing': { id: 'mobile-typing', isLowerBetter: false },
 };
 
+/**
+ * Validate whether a score is physically possible / allowed for a given game.
+ * Enforces the 50 ms minimum floor for reaction time tests.
+ */
+export function isValidGameScore(gameId: string, score: number): boolean {
+  if (typeof score !== 'number' || !Number.isFinite(score)) return false;
+  const config = GAME_SCORE_CONFIGS[gameId];
+  if (config?.minValidScore !== undefined && score < config.minValidScore) {
+    return false;
+  }
+  return true;
+}
+
 export interface CloudHighScore {
   score: number;
   timestamp: number;
@@ -32,7 +48,7 @@ export interface CloudHighScore {
  * Save a new score attempt to Supabase cloud
  */
 export async function saveCloudScore(userId: string, gameId: string, score: number): Promise<boolean> {
-  if (!userId || !gameId || typeof score !== 'number' || isNaN(score)) return false;
+  if (!userId || !gameId || !isValidGameScore(gameId, score)) return false;
 
   try {
     const { error } = await supabase.from('scores').insert({
@@ -81,7 +97,7 @@ export async function fetchCloudHighScores(userId: string): Promise<Record<strin
       const config = GAME_SCORE_CONFIGS[gId];
       const isLowerBetter = config ? config.isLowerBetter : false;
 
-      if (isNaN(numScore)) return;
+      if (!isValidGameScore(gId, numScore)) return;
 
       if (!highScores[gId]) {
         highScores[gId] = { score: numScore, timestamp: ts };
@@ -125,8 +141,9 @@ export async function syncLocalAndCloudScores(userId: string): Promise<{
     for (const [gameId, config] of Object.entries(GAME_SCORE_CONFIGS)) {
       const localScoreStr = localStorage.getItem(`hb-score-${gameId}`);
 
-      const hasLocal = localScoreStr !== null && !isNaN(Number(localScoreStr));
-      const localScore = hasLocal ? Number(localScoreStr) : null;
+      const rawLocal = localScoreStr !== null ? Number(localScoreStr) : NaN;
+      const hasLocal = localScoreStr !== null && isValidGameScore(gameId, rawLocal);
+      const localScore = hasLocal ? rawLocal : null;
       const cloudEntry = cloudHighScores[gameId];
 
       if (hasLocal && localScore !== null) {

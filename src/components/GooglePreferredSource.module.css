@@ -113,21 +113,22 @@
   color: #111827;
 }
 
-/* ── Footer Variant (Compact) ── */
+/* ── Footer Variant (Compact on Obsidian Footer) ── */
 .footerVariant {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  margin-top: 1rem;
+  margin-top: 0.5rem;
 }
 
 .footerHeader {
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: #64748b;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: rgba(148, 163, 184, 0.78);
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
@@ -136,30 +137,29 @@
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
-  color: #1e293b;
-  padding: 0.45rem 0.85rem;
-  border-radius: 8px;
-  font-size: 0.8rem;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f1f5f9;
+  padding: 0.46rem 0.9rem;
+  border-radius: 999px;
+  font-size: 0.79rem;
   font-weight: 600;
   text-decoration: none;
   transition: all 0.2s ease;
   width: fit-content;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
 .footerBtn:hover {
-  background: #f1f5f9;
-  border-color: #94a3b8;
-  color: #0f172a;
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
   transform: translateY(-1px);
 }
 
 .footerDesc {
-  font-size: 0.75rem;
-  color: #64748b;
-  line-height: 1.4;
+  font-size: 0.73rem;
+  color: rgba(148, 163, 184, 0.72);
+  line-height: 1.45;
   margin: 0;
   max-width: 260px;
 }

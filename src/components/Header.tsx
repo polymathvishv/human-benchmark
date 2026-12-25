@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { User, LogOut, ChevronDown, Award, Settings, Trophy, Swords, Menu, X, Gift, Sparkles } from 'lucide-react';
+import { User, LogOut, ChevronDown, Award, Settings, Trophy, Swords, Shield, Menu, X, Gift, Sparkles } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { isUserAdFree, getRemainingAdFreeDays } from '../services/referralService';
 import AuthModal from './auth/AuthModal';
@@ -60,6 +60,7 @@ export default function Header() {
     { to: '/', label: 'Home' },
     { to: '/leaderboard', label: 'Leaderboard' },
     { to: '/battle', label: 'Battles', icon: <Swords size={14} /> },
+    { to: '/teams', label: 'Teams', icon: <Shield size={14} /> },
     { to: '/dashboard', label: 'Score Card' },
     { to: '/science', label: 'Articles' },
     { to: '/about', label: 'About' },

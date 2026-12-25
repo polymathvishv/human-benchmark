@@ -1,7 +1,7 @@
 .pageWrapper {
   min-height: 100vh;
-  background: #f8fafc;
-  color: #0f172a;
+  background: var(--bg-main);
+  color: var(--ink-primary);
 }
 
 .container {
@@ -50,23 +50,26 @@
   align-items: center;
   gap: 0.35rem;
   background: rgba(37, 99, 235, 0.08);
-  color: #2563eb;
-  font-size: 0.775rem;
-  font-weight: 700;
+  border: 1px solid rgba(37, 99, 235, 0.18);
+  color: var(--primary-color);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  padding: 0.35rem 0.85rem;
+  letter-spacing: 0.07em;
+  padding: 0.32rem 0.8rem;
   border-radius: 999px;
   margin-bottom: 1rem;
 }
 
 .articleTitle {
-  font-size: 2.5rem;
-  font-weight: 900;
-  color: #0f172a;
-  line-height: 1.2;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4vw, 2.7rem);
+  font-weight: 800;
+  color: var(--ink-primary);
+  line-height: 1.14;
   margin-bottom: 1rem;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.035em;
 }
 
 .articleSubtitle {
@@ -184,11 +187,12 @@
 }
 
 .statVal {
-  font-size: 1.5rem;
-  font-weight: 800;
-  color: #2563eb;
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--primary-color);
   margin-bottom: 0.25rem;
-  font-family: monospace;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .statLabel {
@@ -390,22 +394,22 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  background: #3b82f6;
-  color: #ffffff;
+  background: #10b981;
+  color: #052e1e;
   font-weight: 700;
-  font-size: 0.95rem;
-  padding: 0.85rem 1.65rem;
+  font-size: 0.92rem;
+  padding: 0.82rem 1.55rem;
   border-radius: 999px;
   text-decoration: none;
   white-space: nowrap;
-  transition: all 0.2s ease;
-  box-shadow: 0 4px 14px rgba(59, 130, 246, 0.4);
+  transition: all 0.2s var(--ease-out-expo);
+  box-shadow: 0 6px 20px -4px rgba(16, 185, 129, 0.45);
 }
 
 .gameCtaBtn:hover {
-  background: #2563eb;
+  background: #34d399;
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(59, 130, 246, 0.5);
+  box-shadow: 0 10px 24px -6px rgba(16, 185, 129, 0.55);
 }
 
 /* ── Academic Citations ── */

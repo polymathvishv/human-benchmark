@@ -40,7 +40,7 @@ export default function GameResult({ score, label, onRetry, icon, children, shar
 
   // Auto-submit to battle room if in battle mode
   const numericScore = typeof shareConfig.score === 'number' ? shareConfig.score : null;
-  const { status: battleStatus, roomCode: battleRoomCode } = useBattleAutoSubmit(shareConfig.gameId, numericScore);
+  const { status: battleStatus, context: battleContext, roomCode: battleRoomCode } = useBattleAutoSubmit(shareConfig.gameId, numericScore);
 
   // Keep the score + Try Again header framed inside the viewport if the player
   // scrolled slightly while interacting with a tall mobile test grid.
@@ -56,6 +56,23 @@ export default function GameResult({ score, label, onRetry, icon, children, shar
   const renderBattleBanner = () => {
     if (battleStatus === 'none' || battleStatus === 'idle' || battleStatus === 'wrong_game') return null;
 
+    const teamChip = battleContext?.teamName ? (
+      <span
+        className={styles.battleTeamChip}
+        style={{
+          borderColor: `${battleContext.teamColor || '#10b981'}66`,
+          backgroundColor: `${battleContext.teamColor || '#10b981'}1a`,
+          color: '#065f46',
+        }}
+      >
+        <span
+          className={styles.battleTeamDot}
+          style={{ backgroundColor: battleContext.teamColor || '#10b981' }}
+        />
+        Team: {battleContext.teamName}
+      </span>
+    ) : null;
+
     if (battleStatus === 'submitting') {
       return (
         <div className={`${styles.battleBanner} ${styles.battleBannerSubmitting}`}>
@@ -65,6 +82,7 @@ export default function GameResult({ score, label, onRetry, icon, children, shar
           <div className={styles.battleBannerText}>
             <div className={styles.battleBannerTitle}>Submitting to Battle Room…</div>
             <div>Your score is being posted to the live leaderboard.</div>
+            {teamChip}
           </div>
         </div>
       );
@@ -73,17 +91,22 @@ export default function GameResult({ score, label, onRetry, icon, children, shar
     if (battleStatus === 'success') {
       return (
         <div className={`${styles.battleBanner} ${styles.battleBannerSuccess}`}>
-          <span className={styles.battleBannerIcon}>⚔️</span>
+          <span className={styles.battleBannerIcon}>{battleContext?.teamName ? '🛡️' : '⚔️'}</span>
           <div className={styles.battleBannerText}>
-            <div className={styles.battleBannerTitle}>Score submitted to Battle!</div>
+            <div className={styles.battleBannerTitle}>
+              {battleContext?.teamName ? 'Score submitted to Team Battle!' : 'Score submitted to Battle!'}
+            </div>
             <div>Your result has been posted to the live leaderboard.</div>
-            <Link
-              to={`/battle/${battleRoomCode}`}
-              className={styles.battleRoomLink}
-            >
-              <Swords size={13} />
-              View Battle Leaderboard →
-            </Link>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+              {teamChip}
+              <Link
+                to={`/battle/${battleRoomCode}`}
+                className={styles.battleRoomLink}
+              >
+                <Swords size={13} />
+                View Battle Leaderboard →
+              </Link>
+            </div>
           </div>
         </div>
       );

@@ -2,52 +2,69 @@
   width: 100%;
   max-width: 100vw;
   overflow-x: hidden;
+  background-color: var(--bg-main);
 }
 
-/* Hero Banner */
+/* ── Hero Banner ── */
 .hero {
   position: relative;
   overflow: hidden;
-  border-bottom: 1px solid rgba(0,0,0,0.08);
-  padding: 3.5rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 3.5rem 0 3.25rem;
   width: 100%;
   max-width: 100vw;
 }
 
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px);
+  background-size: 26px 26px;
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.45) 0%, transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.45) 0%, transparent 100%);
+  pointer-events: none;
+}
+
 .heroInner {
-  max-width: 1280px;
+  position: relative;
+  z-index: 1;
+  max-width: 1240px;
   width: 100%;
   margin: 0 auto;
-  padding: 0 1.5rem;
+  padding: 0 1.75rem;
   box-sizing: border-box;
 }
 
 .heroAccessory {
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.75rem;
 }
 
 .heroCategory {
-  font-size: 0.6875rem;
-  font-weight: 700;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.2em;
-  opacity: 0.7;
-  margin-bottom: 0.75rem;
+  letter-spacing: 0.16em;
+  opacity: 0.88;
+  margin-bottom: 0.65rem;
 }
 
 .heroTitle {
-  font-size: 2.75rem;
+  font-family: var(--font-display);
+  font-size: clamp(2.1rem, 4.4vw, 3rem);
   font-weight: 800;
-  color: white;
+  letter-spacing: -0.035em;
+  color: #ffffff;
   margin-bottom: 0.75rem;
-  line-height: 1.15;
+  line-height: 1.1;
   word-break: break-word;
   overflow-wrap: break-word;
 }
 
 .heroSubtitle {
-  font-size: 1.125rem;
-  line-height: 1.6;
+  font-size: 1.075rem;
+  line-height: 1.62;
   max-width: 640px;
   margin-bottom: 2rem;
 }
@@ -55,80 +72,89 @@
 .heroStats {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 1rem;
-  max-width: 640px;
+  gap: 0.85rem;
+  max-width: 680px;
 }
 
 .heroStatCard {
-  background: rgba(255,255,255,0.1);
-  border-radius: 12px;
-  padding: 1rem;
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  padding: 0.95rem 0.9rem;
   text-align: center;
 }
 
 .heroStatValue {
-  font-size: 1.5rem;
-  font-weight: 800;
-  color: white;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: -0.02em;
 }
 
 .heroStatLabel {
-  font-size: 0.6875rem;
+  font-size: 0.7rem;
+  font-weight: 500;
   margin-top: 0.25rem;
-  opacity: 0.7;
+  opacity: 0.82;
 }
 
-/* Breadcrumb */
+/* ── Breadcrumb ── */
 .breadcrumb {
-  background: #f9fafb;
-  border-bottom: 1px solid #e5e7eb;
+  background: rgba(255, 255, 255, 0.85);
+  border-bottom: 1px solid var(--border-color);
+  backdrop-filter: blur(10px);
 }
 
 .breadcrumbInner {
-  max-width: 1280px;
+  max-width: 1240px;
   margin: 0 auto;
-  padding: 0.65rem 1.5rem;
+  padding: 0.65rem 1.75rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  font-size: 0.875rem;
-  color: #6b7280;
+  font-size: 0.84rem;
+  color: var(--text-muted);
 }
 
 .breadcrumbLeft {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.45rem;
   flex-wrap: wrap;
 }
 
 .breadcrumbLink {
-  color: #6b7280;
+  color: var(--text-muted);
   text-decoration: none;
+  font-weight: 500;
   transition: color 0.15s;
 }
 
 .breadcrumbLink:hover {
-  color: #3b82f6;
+  color: var(--primary-color);
 }
 
 .breadcrumbSep {
-  color: #d1d5db;
+  color: var(--text-subtle);
   font-size: 0.75rem;
 }
 
 .breadcrumbCurrent {
-  color: #111827;
-  font-weight: 500;
+  color: var(--ink-primary);
+  font-weight: 600;
 }
 
-/* Main content area */
+/* ── Main content area ── */
 .contentArea {
-  max-width: 1280px;
+  max-width: 1240px;
   width: 100%;
   margin: 0 auto;
-  padding: 2.5rem 1.5rem;
+  padding: 2.5rem 1.75rem 4rem;
   box-sizing: border-box;
   overflow-x: hidden;
 }
@@ -136,7 +162,7 @@
 .twoCol {
   display: grid;
   grid-template-columns: 1fr 340px;
-  gap: 3rem;
+  gap: 2.5rem;
   width: 100%;
   max-width: 100%;
 }
@@ -150,35 +176,38 @@
 
 /* Intro Card above game */
 .introCard {
-  background: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 16px;
-  padding: 1.5rem 1.75rem;
-  margin-bottom: 1.75rem;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+  background: var(--surface-color);
+  border: 1px solid var(--border-color);
+  border-radius: 18px;
+  padding: 1.4rem 1.65rem;
+  margin-bottom: 1.5rem;
+  box-shadow: var(--shadow-xs);
 }
 
 .introTitle {
-  font-size: 1.125rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
   font-weight: 700;
-  color: #111827;
-  margin: 0 0 0.5rem 0;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--primary-color);
+  margin: 0 0 0.45rem 0;
 }
 
 .introText {
-  font-size: 0.9375rem;
+  font-size: 0.935rem;
   line-height: 1.65;
-  color: #4b5563;
+  color: var(--text-secondary);
   margin: 0;
 }
 
-/* Game container */
+/* ── Game Container ── */
 .gameContainer {
-  background: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 16px;
+  background: var(--surface-color);
+  border: 1px solid var(--border-color);
+  border-radius: 22px;
   overflow: hidden;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  box-shadow: var(--shadow-md);
   margin-bottom: 2.5rem;
   width: 100%;
   max-width: 100%;
@@ -186,7 +215,7 @@
 }
 
 .gameArea {
-  min-height: 340px;
+  min-height: 360px;
   width: 100%;
   max-width: 100%;
   display: flex;
@@ -203,60 +232,108 @@
   overflow-x: hidden;
 }
 
-/* Sidebar */
+/* ── Sidebar ── */
 .sidebar {
   position: sticky;
-  top: 2rem;
+  top: 4.75rem;
   align-self: start;
 }
 
 .sidebarCard {
-  background: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 16px;
-  padding: 1.5rem;
-  margin-bottom: 1.5rem;
+  background: var(--surface-color);
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  padding: 1.4rem;
+  margin-bottom: 1.25rem;
+  box-shadow: var(--shadow-xs);
 }
 
 .sidebarTitle {
-  font-size: 0.6875rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  color: #9ca3af;
-  margin-bottom: 1rem;
+  color: var(--text-subtle);
+  margin-bottom: 0.95rem;
 }
 
 .relatedTest {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.625rem 0.75rem;
-  border-radius: 8px;
+  padding: 0.6rem 0.7rem;
+  border-radius: 12px;
   font-size: 0.875rem;
-  font-weight: 500;
-  color: #374151;
+  font-weight: 600;
+  color: var(--text-secondary);
   text-decoration: none;
-  transition: background 0.15s;
-  margin-bottom: 0.25rem;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
+  margin-bottom: 0.2rem;
 }
 
 .relatedTest:hover {
-  background: #f3f4f6;
-  color: #111827;
+  background: var(--bg-muted);
+  color: var(--ink-primary);
+  transform: translateX(2px);
 }
 
 .relatedTestIcon {
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
 
-/* Responsive */
+/* Related Research Articles Links */
+.relatedArticleLink {
+  display: block;
+  padding: 0.8rem 0.9rem;
+  border-radius: 12px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  text-decoration: none;
+  transition: all 0.2s var(--ease-out-expo);
+}
+
+.relatedArticleLink:hover {
+  background: #ffffff;
+  border-color: rgba(37, 99, 235, 0.3);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+
+.relatedArticleTitle {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.86rem;
+  color: var(--ink-primary);
+  line-height: 1.4;
+  margin-bottom: 0.35rem;
+}
+
+.relatedArticleMeta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.relatedArticleTag {
+  background: rgba(37, 99, 235, 0.08);
+  color: var(--primary-color);
+  padding: 0.12rem 0.45rem;
+  border-radius: 6px;
+  font-size: 0.66rem;
+  font-weight: 600;
+}
+
+/* ── Responsive ── */
 @media (max-width: 1024px) {
   .twoCol {
     grid-template-columns: 1fr;
@@ -275,22 +352,12 @@
 }
 
 @media (max-width: 640px) {
-  .pageWrapper {
-    width: 100%;
-    max-width: 100vw;
-    overflow-x: hidden;
+  .hero {
+    padding: 2rem 0;
   }
 
-  .hero {
-    padding: 1.5rem 0;
-    width: 100%;
-    max-width: 100vw;
-  }
-  
   .heroInner {
     padding: 0 1rem;
-    width: 100%;
-    box-sizing: border-box;
   }
 
   .heroCategory {
@@ -300,34 +367,26 @@
   }
 
   .heroTitle {
-    font-size: clamp(1.5rem, 6vw, 1.85rem);
+    font-size: clamp(1.5rem, 6vw, 1.95rem);
   }
 
   .heroSubtitle {
-    font-size: 0.9rem;
+    font-size: 0.92rem;
     margin-bottom: 1.25rem;
   }
 
   .heroStats {
     grid-template-columns: repeat(2, 1fr);
-    gap: 0.5rem;
+    gap: 0.55rem;
     max-width: 100%;
   }
 
   .heroStatValue {
-    font-size: 1.15rem;
-  }
-
-  .breadcrumb {
-    width: 100%;
-    max-width: 100vw;
-    overflow-x: hidden;
+    font-size: 1.12rem;
   }
 
   .breadcrumbInner {
     padding: 0.5rem 1rem;
-    width: 100%;
-    box-sizing: border-box;
     gap: 0.5rem;
     flex-wrap: wrap;
   }
@@ -338,41 +397,21 @@
   }
 
   .contentArea {
-    padding: 1rem 0.75rem;
-    width: 100%;
-    max-width: 100vw;
-    box-sizing: border-box;
-    overflow-x: hidden;
+    padding: 1.15rem 0.85rem 3rem;
   }
 
-  .twoCol {
-    grid-template-columns: 1fr;
-    gap: 1.5rem;
-    width: 100%;
-    max-width: 100%;
+  .introCard {
+    padding: 1.1rem 1.2rem;
+    border-radius: 14px;
   }
 
-  .mainCol {
-    min-width: 0;
-    width: 100%;
-    max-width: 100%;
-    overflow-x: hidden;
-  }
-  
   .gameArea {
     min-height: 270px;
-    width: 100%;
-    max-width: 100%;
-    overflow: hidden;
   }
 
   .gameContainer {
-    border-radius: 12px;
+    border-radius: 16px;
     margin-bottom: 1.5rem;
-    width: 100%;
-    max-width: 100%;
-    box-sizing: border-box;
-    overflow: hidden;
   }
 }
 
@@ -386,8 +425,7 @@
   }
 
   .heroStats {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 0.35rem;
+    gap: 0.4rem;
   }
 
   .heroStatValue {
@@ -399,54 +437,10 @@
   }
 
   .breadcrumbInner {
-    padding: 0.4rem 0.75rem;
+    padding: 0.45rem 0.75rem;
   }
 
   .contentArea {
-    padding: 0.75rem 0.5rem;
+    padding: 0.85rem 0.6rem 2.5rem;
   }
 }
-
-/* Related Research Articles Links */
-.relatedArticleLink {
-  display: block;
-  padding: 0.75rem 0.85rem;
-  border-radius: 10px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  text-decoration: none;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.relatedArticleLink:hover {
-  background: #eff6ff;
-  border-color: #93c5fd;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.08);
-}
-
-.relatedArticleTitle {
-  font-weight: 600;
-  font-size: 0.875rem;
-  color: #1e293b;
-  line-height: 1.4;
-  margin-bottom: 0.35rem;
-}
-
-.relatedArticleMeta {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.75rem;
-  color: #64748b;
-}
-
-.relatedArticleTag {
-  background: #e2e8f0;
-  color: #475569;
-  padding: 0.1rem 0.4rem;
-  border-radius: 4px;
-  font-size: 0.6875rem;
-  font-weight: 500;
-}
-

@@ -47,6 +47,7 @@ function App() {
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/leaderboard" element={<LeaderboardPage />} />
+            <Route path="/teams" element={<BattlePage defaultMode="team" isTeamsHub />} />
             <Route path="/battle" element={<BattlePage />} />
             <Route path="/battle/:roomCode" element={<BattleRoomPage />} />
             <Route path="/reaction-time" element={<ReactionTime />} />

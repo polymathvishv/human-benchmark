@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase';
-import { GAME_SCORE_CONFIGS } from './scoreService';
+import { GAME_SCORE_CONFIGS, isValidGameScore } from './scoreService';
 
 export interface LeaderboardEntry {
   rank: number;
@@ -84,6 +84,11 @@ export async function fetchLeaderboard(
       `)
       .eq('game_id', gameId);
 
+    // Filter out impossible scores (e.g. < 50 ms on reaction time tests)
+    if (config.minValidScore !== undefined) {
+      query = query.gte('score', config.minValidScore);
+    }
+
     // Apply timeframe filter
     if (timeframe === 'week') {
       const oneWeekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
@@ -111,7 +116,7 @@ export async function fetchLeaderboard(
     for (const row of data) {
       const uId = row.user_id;
       const numScore = Number(row.score);
-      if (isNaN(numScore)) continue;
+      if (!isValidGameScore(gameId, numScore)) continue;
 
       if (!userBestMap.has(uId)) {
         userBestMap.set(uId, row);

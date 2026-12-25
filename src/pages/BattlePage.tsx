@@ -1,12 +1,32 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   Swords, Zap, Grid3x3, Target, Hash, MessageSquare,
-  Smile, Layers, Keyboard, Smartphone, Users, Clock, Trophy, Headphones, GitFork, Palette, Boxes, Binary, Eye
+  Smile, Layers, Keyboard, Smartphone, Users, Clock, Trophy,
+  Headphones, GitFork, Palette, Boxes, Binary, Eye,
+  Shield, Plus, X, Infinity as InfinityIcon, Search,
+  Globe, Copy, Check, ArrowRight, Flame, Loader2,
+  Lock, Trash2, UserPlus, LogIn
 } from 'lucide-react';
-import { createBattleRoom } from '../services/battleService';
+import {
+  createBattleRoom,
+  deleteBattleTeam,
+  fetchGlobalTeamBattles,
+  lookupBattleOrTeamByCode,
+  formatBattleAverage,
+  TEAM_COLORS,
+  type BattleMode,
+  type BattleTeamDraft,
+  type GlobalTeamDirectory,
+} from '../services/battleService';
+import { useAuth } from '../context/AuthContext';
 import SEO from '../components/SEO';
 import styles from './BattlePage.module.css';
+
+interface BattlePageProps {
+  defaultMode?: BattleMode;
+  isTeamsHub?: boolean;
+}
 
 const TESTS = [
   { id: 'reaction-time', name: 'Reaction Time', emoji: '⚡', path: '/reaction-time', icon: Zap, time: '~1 min' },
@@ -26,72 +46,334 @@ const TESTS = [
   { id: 'chimp-test', name: 'Chimp Test', emoji: '🐒', path: '/chimp-test', icon: Smile, time: '~2 min' },
 ];
 
-const HOW_IT_WORKS = [
+const RIVALRY_PRESETS: Array<{ title: string; teams: BattleTeamDraft[] }> = [
   {
-    n: 1,
-    title: 'Create a room',
-    desc: 'Pick any test, enter your name, and hit Create. You get a unique shareable link instantly.',
+    title: 'India vs USA',
+    teams: [
+      { name: 'India', color: '#f97316' },
+      { name: 'USA', color: '#3b82f6' },
+    ],
   },
   {
-    n: 2,
-    title: 'Share the link',
-    desc: 'Send it via WhatsApp, Telegram, Discord, iMessage — anywhere. No accounts needed.',
+    title: 'India vs Pakistan',
+    teams: [
+      { name: 'India', color: '#f97316' },
+      { name: 'Pakistan', color: '#10b981' },
+    ],
   },
   {
-    n: 3,
-    title: 'Everyone plays',
-    desc: 'Each friend opens the link, plays the test, and enters their score in the room.',
-  },
-  {
-    n: 4,
-    title: 'Live leaderboard',
-    desc: 'Scores appear in real-time. The room ranks all players automatically as they submit.',
+    title: 'Gujarat vs Maharashtra',
+    teams: [
+      { name: 'Gujarat', color: '#f59e0b' },
+      { name: 'Maharashtra', color: '#8b5cf6' },
+    ],
   },
 ];
 
-export default function BattlePage() {
+const HOW_IT_WORKS = [
+  {
+    n: 1,
+    title: 'Pick a live rivalry or create one',
+    desc: 'Join famous global battles like India vs USA or launch your own Team Battle (permanent, no 48h limit) or Solo room.',
+  },
+  {
+    n: 2,
+    title: 'Share a room or team code',
+    desc: 'Every team gets a unique shareable code. Paste it on Instagram, YouTube, or WhatsApp so fans join your exact team in one tap.',
+  },
+  {
+    n: 3,
+    title: 'Join & play — no account needed',
+    desc: 'Anyone can join an existing team and play without logging in. Only creating a team requires a free Human Benchmark account, and only its creator can delete it.',
+  },
+  {
+    n: 4,
+    title: 'Climb the global Top Teams board',
+    desc: 'Teams stay live forever with unlimited players and are ranked fairly by average score in real time.',
+  },
+];
+
+function createDefaultTeams(): BattleTeamDraft[] {
+  return [
+    { name: '', color: TEAM_COLORS[0].hex },
+    { name: '', color: TEAM_COLORS[1].hex },
+  ];
+}
+
+export default function BattlePage({ defaultMode = 'team', isTeamsHub = false }: BattlePageProps) {
+  const navigate = useNavigate();
+  const { user, profile, openAuthModal } = useAuth();
+
+  // Directory & discovery state
+  const [directory, setDirectory] = useState<GlobalTeamDirectory | null>(null);
+  const [loadingDir, setLoadingDir] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [gameFilter, setGameFilter] = useState<string>('all');
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [confirmDeleteTeamId, setConfirmDeleteTeamId] = useState<string | null>(null);
+  const [deletingTeamId, setDeletingTeamId] = useState<string | null>(null);
+  const [dirActionError, setDirActionError] = useState('');
+
+  // Join by pasted Room/Team Code state
+  const [joinCode, setJoinCode] = useState('');
+  const [joiningCode, setJoiningCode] = useState(false);
+  const [codeError, setCodeError] = useState('');
+
+  // Create room form state
+  const [mode, setMode] = useState<BattleMode>(defaultMode);
   const [hostName, setHostName] = useState('');
+  const [battleTitle, setBattleTitle] = useState('');
+  const [isPublic, setIsPublic] = useState(true);
+  const [teamDrafts, setTeamDrafts] = useState<BattleTeamDraft[]>(createDefaultTeams);
   const [selectedTest, setSelectedTest] = useState<typeof TESTS[0] | null>(null);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState('');
-  const navigate = useNavigate();
+
+  // Sync mode if switching between /teams and /battle
+  useEffect(() => {
+    setMode(defaultMode);
+  }, [defaultMode]);
+
+  const loadDirectory = useCallback(async () => {
+    setLoadingDir(true);
+    const data = await fetchGlobalTeamBattles();
+    setDirectory(data);
+    setLoadingDir(false);
+  }, []);
+
+  useEffect(() => {
+    loadDirectory();
+  }, [loadDirectory]);
+
+  // Clear auth-related form errors once the user signs in
+  useEffect(() => {
+    if (user?.id) {
+      setError('');
+    }
+  }, [user?.id]);
+
+  const handleDeleteGlobalTeam = async (teamId: string) => {
+    setDeletingTeamId(teamId);
+    setDirActionError('');
+    const result = await deleteBattleTeam(teamId);
+    setDeletingTeamId(null);
+
+    if (!result.success) {
+      setDirActionError(result.message);
+      if (result.reason === 'auth_required') {
+        openAuthModal('login');
+      }
+      return;
+    }
+
+    setConfirmDeleteTeamId(null);
+    await loadDirectory();
+  };
+
+  const handleJoinByCode = async () => {
+    const raw = joinCode.trim();
+    if (!raw) {
+      setCodeError('Paste a Room Code or Team Code first.');
+      return;
+    }
+
+    setJoiningCode(true);
+    setCodeError('');
+    const result = await lookupBattleOrTeamByCode(raw);
+    setJoiningCode(false);
+
+    if (result.kind === 'room') {
+      navigate(`/battle/${result.roomCode}`);
+    } else if (result.kind === 'team') {
+      navigate(`/battle/${result.roomCode}?team=${encodeURIComponent(result.teamCode)}`);
+    } else {
+      setCodeError(`No battle room or team found for "${raw.toUpperCase()}".`);
+    }
+  };
+
+  const handleCopyTeamCode = async (code: string, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    try {
+      await navigator.clipboard.writeText(code);
+    } catch {
+      const el = document.createElement('textarea');
+      el.value = code;
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand('copy');
+      document.body.removeChild(el);
+    }
+    setCopiedCode(code);
+    setTimeout(() => setCopiedCode(null), 1800);
+  };
+
+  const handleApplyPreset = (preset: { title: string; teams: BattleTeamDraft[] }) => {
+    setMode('team');
+    setBattleTitle(preset.title);
+    setTeamDrafts(preset.teams.map(t => ({ ...t })));
+    if (!selectedTest) {
+      setSelectedTest(TESTS[0]); // Reaction Time default
+    }
+    setIsPublic(true);
+    setError('');
+  };
+
+  const handleAddTeamDraft = () => {
+    if (!user) {
+      setError('You need a free Human Benchmark account to create a team.');
+      openAuthModal('signup');
+      return;
+    }
+    const nextColor = TEAM_COLORS[teamDrafts.length % TEAM_COLORS.length].hex;
+    setTeamDrafts(prev => [...prev, { name: '', color: nextColor }]);
+  };
+
+  const handleRemoveTeamDraft = (index: number) => {
+    setTeamDrafts(prev => (prev.length > 1 ? prev.filter((_, i) => i !== index) : prev));
+  };
+
+  const handleTeamNameChange = (index: number, value: string) => {
+    setTeamDrafts(prev => prev.map((t, i) => (i === index ? { ...t, name: value } : t)));
+    setError('');
+  };
+
+  const handleCycleTeamColor = (index: number) => {
+    setTeamDrafts(prev =>
+      prev.map((t, i) => {
+        if (i !== index) return t;
+        const currIdx = TEAM_COLORS.findIndex(c => c.hex.toLowerCase() === t.color.toLowerCase());
+        const nextIdx = (currIdx + 1) % TEAM_COLORS.length;
+        return { ...t, color: TEAM_COLORS[nextIdx].hex };
+      })
+    );
+  };
 
   const handleCreate = async () => {
+    if (mode === 'team' && !user) {
+      setError('You need a free Human Benchmark account to create a team.');
+      openAuthModal('signup');
+      return;
+    }
+
     if (!selectedTest) {
       setError('Please select a test to battle on.');
       return;
     }
+
+    if (mode === 'team') {
+      const nonEmptyNames = teamDrafts.map(t => t.name.trim()).filter(Boolean);
+      const lowerSet = new Set<string>();
+      for (const name of nonEmptyNames) {
+        const lower = name.toLowerCase();
+        if (lowerSet.has(lower)) {
+          setError(`Duplicate team name "${name}". Please give each team a unique name.`);
+          return;
+        }
+        lowerSet.add(lower);
+      }
+    }
+
     setCreating(true);
     setError('');
 
+    const fallbackHost =
+      profile?.username || user?.user_metadata?.username || 'Host';
+
     const result = await createBattleRoom(
-      hostName.trim() || 'Host',
+      hostName.trim() || fallbackHost,
       selectedTest.id,
-      selectedTest.name
+      selectedTest.name,
+      {
+        mode,
+        title: mode === 'team' ? battleTitle.trim() || undefined : undefined,
+        isPublic: mode === 'team' ? isPublic : false,
+        initialTeams: mode === 'team' ? teamDrafts : undefined,
+      }
     );
 
     setCreating(false);
-    if (!result) {
-      setError('Something went wrong. Please try again.');
+    if (!result.ok) {
+      setError(result.message);
+      if (result.error === 'auth_required') {
+        openAuthModal('signup');
+      }
       return;
     }
-    navigate(`/battle/${result.roomCode}`);
+
+    navigate(`/battle/${result.roomCode}`, {
+      state: result.teamWarning ? { teamWarning: result.teamWarning } : undefined,
+    });
   };
+
+  // Client-side instant search & game filter
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+
+  const filteredRooms = useMemo(() => {
+    const rooms = directory?.rooms || [];
+    return rooms.filter(room => {
+      if (gameFilter !== 'all' && room.gameId !== gameFilter) return false;
+      if (!normalizedQuery) return true;
+      return (
+        room.title.toLowerCase().includes(normalizedQuery) ||
+        room.gameName.toLowerCase().includes(normalizedQuery) ||
+        room.roomCode.toLowerCase().includes(normalizedQuery) ||
+        room.hostName.toLowerCase().includes(normalizedQuery) ||
+        room.teamStandings.some(
+          st =>
+            st.team.name.toLowerCase().includes(normalizedQuery) ||
+            (st.team.teamCode || '').toLowerCase().includes(normalizedQuery)
+        )
+      );
+    });
+  }, [directory, gameFilter, normalizedQuery]);
+
+  const filteredTopTeams = useMemo(() => {
+    const teams = directory?.topTeams || [];
+    return teams
+      .filter(team => {
+        if (gameFilter !== 'all' && team.gameId !== gameFilter) return false;
+        if (!normalizedQuery) return true;
+        return (
+          team.teamName.toLowerCase().includes(normalizedQuery) ||
+          team.roomTitle.toLowerCase().includes(normalizedQuery) ||
+          team.gameName.toLowerCase().includes(normalizedQuery) ||
+          team.roomCode.toLowerCase().includes(normalizedQuery) ||
+          (team.teamCode || '').toLowerCase().includes(normalizedQuery)
+        );
+      })
+      .slice(0, 12);
+  }, [directory, gameFilter, normalizedQuery]);
+
+  const availableGameFilters = useMemo(() => {
+    const rooms = directory?.rooms || [];
+    const seen = new Map<string, string>();
+    for (const r of rooms) {
+      if (!seen.has(r.gameId)) seen.set(r.gameId, r.gameName);
+    }
+    return Array.from(seen.entries());
+  }, [directory]);
+
+  const pageUrl = isTeamsHub ? 'https://humanbenchmark.in/teams' : 'https://humanbenchmark.in/battle';
+  const pageTitle = isTeamsHub
+    ? 'Global Teams — Join India vs USA & More | Human Benchmark'
+    : 'Cognitive Test Battles & Global Teams | Human Benchmark';
 
   const schema = {
     '@context': 'https://schema.org',
     '@type': 'WebPage',
-    name: 'Cognitive Test Battles — Human Benchmark',
-    description: 'Create a free battle room, pick a cognitive test, and challenge up to 10 friends. Live leaderboard, no sign-in required.',
-    url: 'https://humanbenchmark.in/battle',
+    name: pageTitle,
+    description:
+      'Join permanent global team battles like India vs USA, India vs Pakistan, and Gujarat vs Maharashtra with unlimited players per team. No sign-in required.',
+    url: pageUrl,
   };
 
   return (
     <>
       <SEO
-        title="Cognitive Test Battles — Challenge Friends | Human Benchmark"
-        description="Create a free battle room, pick from 15 cognitive tests, and challenge up to 10 friends. Live leaderboard, no account required."
-        canonical="https://humanbenchmark.in/battle"
+        title={pageTitle}
+        description="Join live permanent global team battles with unlimited players per team — India vs USA, Gujarat vs Maharashtra, and more — or launch your own Solo or Team room across 15 tests."
+        canonical={pageUrl}
         jsonLd={schema}
       />
 
@@ -101,16 +383,19 @@ export default function BattlePage() {
         <div className={styles.heroGrid} />
         <div className={styles.heroInner}>
           <div className={styles.heroBadge}>
-            <Swords size={12} />
-            Multiplayer Cognitive Testing
+            <Globe size={12} />
+            Global Permanent Teams · No Time Limit
           </div>
-          <h1 className={styles.heroTitle}>Cognitive Test Battles</h1>
+          <h1 className={styles.heroTitle}>
+            {isTeamsHub ? 'Global Team Battles' : 'Cognitive Test Battles'}
+          </h1>
           <p className={styles.heroSubtitle}>
-            Challenge up to 10 friends on any cognitive test. One link, live leaderboard, no sign-in required.
+            Represent your country, state, or squad in permanent battles like <strong>India vs USA</strong>, <strong>India vs Pakistan</strong>, and <strong>Gujarat vs Maharashtra</strong> — with <strong>unlimited players</strong> and zero time limit.
           </p>
           <div className={styles.heroTags}>
-            <a href="#create" className={styles.heroTag}>Create a Room</a>
-            <a href="#how-it-works" className={styles.heroTag}>How It Works</a>
+            <a href="#top-teams" className={styles.heroTag}>Top Teams</a>
+            <a href="#live-battles" className={styles.heroTag}>Live Rivalries</a>
+            <a href="#create" className={styles.heroTag}>Create Team / Room</a>
             <Link to="/leaderboard" className={styles.heroTag}>Global Leaderboards</Link>
           </div>
         </div>
@@ -120,20 +405,20 @@ export default function BattlePage() {
       <div className={styles.statsStrip}>
         <div className={styles.statsGrid}>
           <div>
-            <div className={styles.statNumber}>9</div>
-            <div className={styles.statLabel}>Tests available</div>
+            <div className={styles.statNumber}>∞</div>
+            <div className={styles.statLabel}>Team lifetime &amp; size</div>
           </div>
           <div>
-            <div className={styles.statNumber}>10</div>
-            <div className={styles.statLabel}>Max players per room</div>
+            <div className={styles.statNumber}>{loadingDir ? '—' : directory?.rooms.length ?? 0}</div>
+            <div className={styles.statLabel}>Live global battles</div>
           </div>
           <div>
-            <div className={styles.statNumber}>48h</div>
-            <div className={styles.statLabel}>Room lifetime</div>
+            <div className={styles.statNumber}>{loadingDir ? '—' : directory?.totalTeams ?? 0}</div>
+            <div className={styles.statLabel}>Global teams</div>
           </div>
           <div>
-            <div className={styles.statNumber}>Free</div>
-            <div className={styles.statLabel}>No account needed</div>
+            <div className={styles.statNumber}>{loadingDir ? '—' : directory?.totalPlayers ?? 0}</div>
+            <div className={styles.statLabel}>Scores submitted</div>
           </div>
         </div>
       </div>
@@ -142,32 +427,569 @@ export default function BattlePage() {
       <div className={styles.mainArea}>
         <div className={styles.mainInner}>
 
+          {/* ── Search Teams & Join by Code Bar ── */}
+          <section className={styles.discoveryBar}>
+            <div className={styles.discoveryGrid}>
+              {/* Live Search */}
+              <div className={styles.discoveryBox}>
+                <label htmlFor="global-team-search" className={styles.formLabel}>
+                  Search teams &amp; global battles
+                </label>
+                <div className={styles.searchInputWrap}>
+                  <Search size={16} className={styles.searchInputIcon} />
+                  <input
+                    id="global-team-search"
+                    type="text"
+                    className={styles.discoveryInput}
+                    placeholder="Search India, USA, Gujarat, Reaction Time…"
+                    value={searchQuery}
+                    onChange={e => setSearchQuery(e.target.value)}
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      className={styles.clearSearchBtn}
+                      onClick={() => setSearchQuery('')}
+                      aria-label="Clear search"
+                    >
+                      <X size={14} />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Paste Room Code or Team Code */}
+              <div className={styles.discoveryBox}>
+                <label htmlFor="join-by-code-input" className={styles.formLabel}>
+                  Have a room or team code?
+                </label>
+                <div className={styles.codeJoinRow}>
+                  <input
+                    id="join-by-code-input"
+                    type="text"
+                    className={styles.codeInput}
+                    placeholder="Paste code (e.g. IND101 or INDUSA01)"
+                    maxLength={12}
+                    value={joinCode}
+                    onChange={e => {
+                      setJoinCode(e.target.value.toUpperCase());
+                      setCodeError('');
+                    }}
+                    onKeyDown={e => e.key === 'Enter' && handleJoinByCode()}
+                  />
+                  <button
+                    type="button"
+                    className={styles.codeJoinBtn}
+                    onClick={handleJoinByCode}
+                    disabled={joiningCode}
+                  >
+                    {joiningCode ? <Loader2 size={15} className="spinning" /> : <ArrowRight size={15} />}
+                    <span>Join</span>
+                  </button>
+                </div>
+                {codeError && <p className={styles.codeErrorMsg}>{codeError}</p>}
+              </div>
+            </div>
+
+            {availableGameFilters.length > 1 && (
+              <div className={styles.gameFilterStrip}>
+                <button
+                  type="button"
+                  className={`${styles.gameFilterChip} ${gameFilter === 'all' ? styles.gameFilterChipActive : ''}`}
+                  onClick={() => setGameFilter('all')}
+                >
+                  All Tests
+                </button>
+                {availableGameFilters.map(([gId, gName]) => (
+                  <button
+                    key={gId}
+                    type="button"
+                    className={`${styles.gameFilterChip} ${gameFilter === gId ? styles.gameFilterChipActive : ''}`}
+                    onClick={() => setGameFilter(gId)}
+                  >
+                    {gName}
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* ── Top Global Teams ── */}
+          <section id="top-teams" className={styles.directorySection}>
+            <div className={styles.directoryHeader}>
+              <div>
+                <p className={styles.sectionLabel}>
+                  <Flame size={12} style={{ verticalAlign: '-1px', marginRight: '0.3rem' }} />
+                  Global Leaderboard
+                </p>
+                <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
+                  Top Global Teams
+                </h2>
+              </div>
+              <a href="#create" className={styles.headerCtaLink}>
+                <Plus size={14} />
+                Create a Team
+              </a>
+            </div>
+
+            {directory?.migrationNeeded && (
+              <div className={styles.migrationNote}>
+                Run <code>supabase/team_battles_migration.sql</code>, <code>supabase/global_teams_migration.sql</code>, and <code>supabase/team_auth_and_delete_migration.sql</code> in your Supabase SQL Editor to enable live global teams.
+              </div>
+            )}
+
+            {dirActionError && (
+              <div className={styles.dirErrorBanner}>
+                {dirActionError}
+              </div>
+            )}
+
+            {loadingDir ? (
+              <div className={styles.dirLoading}>
+                <Loader2 size={24} className="spinning" color="#34d399" />
+                <span>Loading global teams…</span>
+              </div>
+            ) : filteredTopTeams.length === 0 ? (
+              <div className={styles.dirEmpty}>
+                <Globe size={34} style={{ opacity: 0.35 }} />
+                <p className={styles.dirEmptyTitle}>
+                  {normalizedQuery || gameFilter !== 'all'
+                    ? 'No teams match your search.'
+                    : 'No global teams live yet.'}
+                </p>
+                <p className={styles.dirEmptySub}>
+                  {normalizedQuery || gameFilter !== 'all'
+                    ? 'Try clearing your filter or create your own battle below.'
+                    : 'Use the 1-click presets below to launch India vs USA, India vs Pakistan, or Gujarat vs Maharashtra!'}
+                </p>
+              </div>
+            ) : (
+              <div className={styles.topTeamsGrid}>
+                {filteredTopTeams.map((team, idx) => {
+                  const rank = idx + 1;
+                  const rankBadge = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `#${rank}`;
+                  const joinUrl = team.teamCode
+                    ? `/battle/${team.roomCode}?team=${encodeURIComponent(team.teamCode)}`
+                    : `/battle/${team.roomCode}`;
+                  const isOwner = Boolean(user && team.createdBy && team.createdBy === user.id);
+                  const isConfirming = confirmDeleteTeamId === team.teamId;
+                  const isDeleting = deletingTeamId === team.teamId;
+
+                  return (
+                    <div key={team.teamId} className={styles.topTeamCard}>
+                      <div
+                        className={styles.topTeamAccent}
+                        style={{ backgroundColor: team.teamColor }}
+                      />
+                      <div className={styles.topTeamHead}>
+                        <div className={styles.topTeamTitleGroup}>
+                          <span className={styles.topTeamRank}>{rankBadge}</span>
+                          <span
+                            className={styles.topTeamDot}
+                            style={{ backgroundColor: team.teamColor }}
+                          />
+                          <div className={styles.topTeamNameWrap}>
+                            <span className={styles.topTeamNameRow}>
+                              <span className={styles.topTeamName}>{team.teamName}</span>
+                              {isOwner && <span className={styles.ownerBadge}>Yours</span>}
+                            </span>
+                            <span className={styles.topTeamRoom}>
+                              {team.roomTitle} · {team.gameName}
+                            </span>
+                          </div>
+                        </div>
+
+                        {team.teamCode && (
+                          <button
+                            type="button"
+                            className={styles.teamCodePill}
+                            onClick={e => handleCopyTeamCode(team.teamCode!, e)}
+                            title="Copy team code"
+                          >
+                            {copiedCode === team.teamCode ? <Check size={11} /> : <Copy size={11} />}
+                            <span>{team.teamCode}</span>
+                          </button>
+                        )}
+                      </div>
+
+                      <div className={styles.topTeamStats}>
+                        <div className={styles.topTeamStat}>
+                          <span className={styles.topTeamStatVal}>
+                            {team.playerCount} <span className={styles.infTiny}>/ ∞</span>
+                          </span>
+                          <span className={styles.topTeamStatLbl}>Players</span>
+                        </div>
+                        <div className={styles.topTeamStat}>
+                          <span className={styles.topTeamStatValAccent}>
+                            {team.averageScore !== null
+                              ? formatBattleAverage(team.gameId, team.averageScore)
+                              : '—'}
+                          </span>
+                          <span className={styles.topTeamStatLbl}>Team Avg</span>
+                        </div>
+                      </div>
+
+                      {isConfirming ? (
+                        <div className={styles.cardConfirmDelete}>
+                          <span className={styles.cardConfirmText}>Delete {team.teamName}?</span>
+                          <div className={styles.cardConfirmActions}>
+                            <button
+                              type="button"
+                              className={styles.confirmDeleteBtn}
+                              onClick={() => handleDeleteGlobalTeam(team.teamId)}
+                              disabled={isDeleting}
+                            >
+                              {isDeleting ? 'Deleting…' : 'Delete'}
+                            </button>
+                            <button
+                              type="button"
+                              className={styles.cancelDeleteBtn}
+                              onClick={() => setConfirmDeleteTeamId(null)}
+                              disabled={isDeleting}
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className={styles.topTeamFooterRow}>
+                          <Link to={joinUrl} className={styles.topTeamPlayBtn}>
+                            <span>Play for {team.teamName}</span>
+                            <ArrowRight size={14} />
+                          </Link>
+                          {isOwner && (
+                            <button
+                              type="button"
+                              className={styles.cardDeleteIconBtn}
+                              onClick={() => {
+                                setDirActionError('');
+                                setConfirmDeleteTeamId(team.teamId);
+                              }}
+                              title="Delete your team"
+                              aria-label={`Delete team ${team.teamName}`}
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          {/* ── Live Permanent Team Battles Directory ── */}
+          <section id="live-battles" className={styles.directorySection}>
+            <div className={styles.directoryHeader}>
+              <div>
+                <p className={styles.sectionLabel}>Always Open · Never Expires</p>
+                <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
+                  Live Global Team Battles
+                </h2>
+              </div>
+              <span className={styles.permanentPill}>
+                <InfinityIcon size={12} /> Live Forever
+              </span>
+            </div>
+
+            {loadingDir ? (
+              <div className={styles.dirLoading}>
+                <Loader2 size={24} className="spinning" color="#34d399" />
+                <span>Loading battle rooms…</span>
+              </div>
+            ) : filteredRooms.length === 0 ? (
+              <div className={styles.dirEmpty}>
+                <Swords size={34} style={{ opacity: 0.35 }} />
+                <p className={styles.dirEmptyTitle}>
+                  {normalizedQuery || gameFilter !== 'all'
+                    ? 'No global battle rooms match your search.'
+                    : 'Ready to launch the first global battle?'}
+                </p>
+                <p className={styles.dirEmptySub}>
+                  Click any rivalry preset in the form below to create a permanent room right now.
+                </p>
+              </div>
+            ) : (
+              <div className={styles.roomsGrid}>
+                {filteredRooms.map(room => (
+                  <Link
+                    key={room.id}
+                    to={`/battle/${room.roomCode}`}
+                    className={styles.roomCard}
+                  >
+                    <div className={styles.roomCardTop}>
+                      <div className={styles.roomCardBadges}>
+                        <span className={styles.roomLiveBadge}>
+                          <span className={styles.roomLiveDot} />
+                          Live Forever
+                        </span>
+                        <span className={styles.roomCodeTag}>{room.roomCode}</span>
+                      </div>
+                      <span className={styles.roomGameTag}>{room.gameName}</span>
+                    </div>
+
+                    <h3 className={styles.roomCardTitle}>{room.title}</h3>
+
+                    <div className={styles.roomCardTeams}>
+                      {room.teamStandings.length === 0 ? (
+                        <span className={styles.roomNoTeams}>No teams yet — be the first to create one!</span>
+                      ) : (
+                        room.teamStandings.slice(0, 3).map(st => (
+                          <div key={st.team.id} className={styles.roomTeamPreviewRow}>
+                            <span className={styles.roomTeamPreviewLeft}>
+                              <span
+                                className={styles.topTeamDot}
+                                style={{ backgroundColor: st.team.color }}
+                              />
+                              <span className={styles.roomTeamPreviewName}>{st.team.name}</span>
+                              <span className={styles.roomTeamPreviewCnt}>({st.playerCount})</span>
+                            </span>
+                            <span className={styles.roomTeamPreviewAvg}>
+                              {st.averageScore !== null
+                                ? formatBattleAverage(room.gameId, st.averageScore)
+                                : '—'}
+                            </span>
+                          </div>
+                        ))
+                      )}
+                      {room.teamStandings.length > 3 && (
+                        <span className={styles.roomMoreTeams}>
+                          +{room.teamStandings.length - 3} more teams
+                        </span>
+                      )}
+                    </div>
+
+                    <div className={styles.roomCardFooter}>
+                      <span className={styles.roomCardPlayers}>
+                        <Users size={13} /> {room.playerCount} players · ∞
+                      </span>
+                      <span className={styles.roomCardJoin}>
+                        Join &amp; Pick Team <ArrowRight size={14} />
+                      </span>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </section>
+
           {/* ── Create + How It Works ── */}
           <section id="create" className={styles.createGrid}>
 
             {/* Form */}
             <div>
-              <p className={styles.sectionLabel}>Step 1</p>
-              <h2 className={styles.sectionTitle}>Create Your Battle Room</h2>
+              <p className={styles.sectionLabel}>Launch Your Own</p>
+              <h2 className={styles.sectionTitle}>Create a Battle Room</h2>
 
               <div className={styles.formCard}>
                 <div className={styles.formCardAccent} />
                 <div className={styles.formBody}>
 
+                  {/* Battle Mode Toggle */}
+                  <div>
+                    <label className={styles.formLabel}>Battle mode</label>
+                    <div className={styles.modeGrid}>
+                      <button
+                        id="battle-mode-team"
+                        type="button"
+                        className={`${styles.modeCard} ${mode === 'team' ? styles.modeCardActiveTeam : ''}`}
+                        onClick={() => { setMode('team'); setError(''); }}
+                      >
+                        <div className={styles.modeCardTop}>
+                          <span className={`${styles.modeCardIcon} ${styles.modeCardIconTeam}`}>
+                            <Shield size={16} />
+                          </span>
+                          <span className={`${styles.modeLimitBadge} ${styles.modeLimitBadgeTeam}`}>
+                            <InfinityIcon size={11} /> Forever
+                          </span>
+                        </div>
+                        <span className={styles.modeCardTitle}>Team Battle</span>
+                        <span className={styles.modeCardDesc}>Permanent room, unlimited players &amp; shareable team codes.</span>
+                      </button>
+
+                      <button
+                        id="battle-mode-solo"
+                        type="button"
+                        className={`${styles.modeCard} ${mode === 'solo' ? styles.modeCardActive : ''}`}
+                        onClick={() => { setMode('solo'); setError(''); }}
+                      >
+                        <div className={styles.modeCardTop}>
+                          <span className={styles.modeCardIcon}>
+                            <Users size={16} />
+                          </span>
+                          <span className={styles.modeLimitBadge}>48h · Max 100</span>
+                        </div>
+                        <span className={styles.modeCardTitle}>Solo Battle</span>
+                        <span className={styles.modeCardDesc}>Quick private room for up to 100 individual players.</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Account required notice for Team Battles */}
+                  {mode === 'team' && !user && (
+                    <div className={styles.authNoticeCard}>
+                      <div className={styles.authNoticeIcon}>
+                        <Lock size={16} />
+                      </div>
+                      <div className={styles.authNoticeBody}>
+                        <p className={styles.authNoticeTitle}>
+                          Account required to create a team
+                        </p>
+                        <p className={styles.authNoticeText}>
+                          Create a free Human Benchmark account to launch a team battle and make teams — only you can delete the teams you create. Players without an account can still join and play for any existing team!
+                        </p>
+                        <div className={styles.authNoticeActions}>
+                          <button
+                            type="button"
+                            className={styles.authPrimaryBtn}
+                            onClick={() => openAuthModal('signup')}
+                          >
+                            <UserPlus size={14} />
+                            Create Free Account
+                          </button>
+                          <button
+                            type="button"
+                            className={styles.authSecondaryBtn}
+                            onClick={() => openAuthModal('login')}
+                          >
+                            <LogIn size={14} />
+                            Log In
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Quick Global Rivalry Presets (Team Mode) */}
+                  {mode === 'team' && (
+                    <div>
+                      <label className={styles.formLabel}>Quick global rivalry presets</label>
+                      <div className={styles.presetsRow}>
+                        {RIVALRY_PRESETS.map(preset => (
+                          <button
+                            key={preset.title}
+                            type="button"
+                            className={styles.presetChip}
+                            onClick={() => handleApplyPreset(preset)}
+                          >
+                            <Globe size={12} />
+                            <span>{preset.title}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Battle Title (Team Mode) */}
+                  {mode === 'team' && (
+                    <div>
+                      <label htmlFor="battle-title" className={styles.formLabel}>
+                        Battle title (optional)
+                      </label>
+                      <input
+                        id="battle-title"
+                        type="text"
+                        className={styles.nameInput}
+                        placeholder="e.g. India vs USA or Gujarat vs Maharashtra"
+                        maxLength={60}
+                        value={battleTitle}
+                        onChange={e => setBattleTitle(e.target.value)}
+                      />
+                    </div>
+                  )}
+
                   {/* Host name */}
                   <div>
-                    <label className={styles.formLabel}>Your name</label>
+                    <label htmlFor="battle-host-name" className={styles.formLabel}>Your name</label>
                     <input
                       id="battle-host-name"
                       type="text"
                       className={styles.nameInput}
-                      placeholder="e.g. Alex"
+                      placeholder={profile?.username || user?.user_metadata?.username || 'e.g. Alex'}
                       maxLength={30}
                       value={hostName}
                       onChange={e => setHostName(e.target.value)}
                       onKeyDown={e => e.key === 'Enter' && handleCreate()}
                     />
                   </div>
+
+                  {/* Team Builder (shown when Team Battle is selected) */}
+                  {mode === 'team' && (
+                    <div className={styles.teamsBuilder}>
+                      <div className={styles.teamsBuilderHeader}>
+                        <label className={styles.formLabel} style={{ marginBottom: 0 }}>
+                          Create teams (optional)
+                        </label>
+                        <span className={styles.unlimitedHint}>
+                          <InfinityIcon size={11} /> Unlimited players · No expiry
+                        </span>
+                      </div>
+
+                      <div className={styles.teamDraftList}>
+                        {teamDrafts.map((draft, idx) => {
+                          const colorObj = TEAM_COLORS.find(
+                            c => c.hex.toLowerCase() === draft.color.toLowerCase()
+                          );
+                          return (
+                            <div key={idx} className={styles.teamDraftRow}>
+                              <button
+                                type="button"
+                                className={styles.colorCycleBtn}
+                                style={{ backgroundColor: draft.color }}
+                                onClick={() => handleCycleTeamColor(idx)}
+                                title={`Team color: ${colorObj?.label || 'Custom'} (click to change)`}
+                                aria-label={`Change color for team ${idx + 1}`}
+                              />
+                              <input
+                                type="text"
+                                className={styles.teamNameInput}
+                                placeholder={idx === 0 ? 'e.g. India' : idx === 1 ? 'e.g. USA' : `Team ${idx + 1} name`}
+                                maxLength={30}
+                                value={draft.name}
+                                onChange={e => handleTeamNameChange(idx, e.target.value)}
+                                onKeyDown={e => e.key === 'Enter' && handleCreate()}
+                              />
+                              {teamDrafts.length > 1 && (
+                                <button
+                                  type="button"
+                                  className={styles.removeTeamBtn}
+                                  onClick={() => handleRemoveTeamDraft(idx)}
+                                  aria-label={`Remove team ${idx + 1}`}
+                                  title="Remove team"
+                                >
+                                  <X size={15} />
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      <button
+                        type="button"
+                        className={styles.addTeamBtn}
+                        onClick={handleAddTeamDraft}
+                      >
+                        <Plus size={14} />
+                        Add Another Team
+                      </button>
+
+                      {/* Public Directory Toggle */}
+                      <label className={styles.publicToggleRow}>
+                        <input
+                          type="checkbox"
+                          checked={isPublic}
+                          onChange={e => setIsPublic(e.target.checked)}
+                          className={styles.publicCheckbox}
+                        />
+                        <span>
+                          <strong>List publicly on Global Teams page</strong> so anyone can discover, search, and join.
+                        </span>
+                      </label>
+                    </div>
+                  )}
 
                   {/* Test Picker */}
                   <div>
@@ -192,11 +1014,22 @@ export default function BattlePage() {
 
                   <button
                     id="create-battle-btn"
-                    className={styles.createBtn}
+                    className={`${styles.createBtn} ${mode === 'team' && !user ? styles.createBtnLocked : ''}`}
                     onClick={handleCreate}
                     disabled={creating}
                   >
-                    {creating ? 'Creating room…' : '⚔️ Create Battle Room'}
+                    {creating
+                      ? 'Creating room…'
+                      : mode === 'team'
+                        ? user
+                          ? '🌍 Create Global Team Battle'
+                          : (
+                              <>
+                                <Lock size={16} />
+                                <span>Sign Up to Create Team Battle</span>
+                              </>
+                            )
+                        : '⚔️ Create Solo Battle Room'}
                   </button>
                 </div>
               </div>
@@ -204,8 +1037,8 @@ export default function BattlePage() {
 
             {/* How It Works */}
             <div id="how-it-works">
-              <p className={styles.sectionLabel}>Steps 2 – 4</p>
-              <h2 className={styles.sectionTitle}>How It Works</h2>
+              <p className={styles.sectionLabel}>How It Works</p>
+              <h2 className={styles.sectionTitle}>Go Global in Seconds</h2>
 
               <div className={styles.howSteps}>
                 {HOW_IT_WORKS.map(step => (
@@ -223,45 +1056,47 @@ export default function BattlePage() {
 
           {/* ── Battle Room Rules ── */}
           <section>
-            <p className={styles.sectionLabel}>Battle Room Rules</p>
+            <p className={styles.sectionLabel}>Battle Rules</p>
             <h2 className={styles.sectionTitle}>What You Need to Know</h2>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
+            <div className={styles.rulesGrid}>
               {[
                 {
-                  icon: <Users size={18} color="#34d399" />,
-                  title: 'Up to 10 players',
-                  desc: 'Each room accepts up to 10 score submissions. Once full, no more entries are accepted.',
+                  icon: <InfinityIcon size={18} color="#34d399" />,
+                  title: 'Teams: Live forever',
+                  desc: 'The 48-hour limit is removed for Team Battles. Global fights stay live permanently.',
                 },
                 {
-                  icon: <Clock size={18} color="#34d399" />,
-                  title: '48-hour window',
-                  desc: 'Rooms expire after 48 hours. All participants should complete the test within that window.',
+                  icon: <Shield size={18} color="#60a5fa" />,
+                  title: 'Teams: Unlimited players',
+                  desc: 'Create unlimited teams with unlimited members per team, ranked fairly by average score.',
+                },
+                {
+                  icon: <Globe size={18} color="#34d399" />,
+                  title: 'Shareable team codes',
+                  desc: 'Every team gets a short unique code (e.g. IND101). Paste it on social media or in the search bar above to jump straight in.',
+                },
+                {
+                  icon: <Clock size={18} color="#fbbf24" />,
+                  title: 'Solo rooms: 48h · Max 100',
+                  desc: 'Classic private Solo Battle rooms stay open for 48 hours and hold up to 100 individual scores.',
+                },
+                {
+                  icon: <Lock size={18} color="#93c5fd" />,
+                  title: 'Account to create · Guest to play',
+                  desc: 'Only logged-in users can create a team, and only a team’s creator can delete it. Anyone can join & play without an account.',
                 },
                 {
                   icon: <Trophy size={18} color="#34d399" />,
                   title: 'One score per name',
-                  desc: 'Each player name can only appear once on the battle leaderboard. Choose your name carefully.',
-                },
-                {
-                  icon: <Swords size={18} color="#34d399" />,
-                  title: 'Honest scoring',
-                  desc: 'Scores are self-reported after playing the test. Battle rooms work best with trusted friend groups.',
+                  desc: 'Each player name can submit once per room. Scores under 50 ms on reaction tests are rejected automatically.',
                 },
               ].map((rule, i) => (
-                <div key={i} style={{
-                  background: '#0f1117',
-                  border: '1px solid rgba(255,255,255,0.08)',
-                  borderRadius: 14,
-                  padding: '1.25rem',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.6rem',
-                }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                <div key={i} className={styles.ruleCard}>
+                  <div className={styles.ruleCardHeader}>
                     {rule.icon}
-                    <span style={{ color: '#fff', fontWeight: 700, fontSize: '0.9rem' }}>{rule.title}</span>
+                    <span className={styles.ruleCardTitle}>{rule.title}</span>
                   </div>
-                  <p style={{ color: 'rgba(156,163,175,0.85)', fontSize: '0.8rem', lineHeight: 1.55 }}>{rule.desc}</p>
+                  <p className={styles.ruleCardDesc}>{rule.desc}</p>
                 </div>
               ))}
             </div>

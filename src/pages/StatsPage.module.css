@@ -15,12 +15,13 @@
 .profileCard {
   background: var(--surface-color);
   border: 1px solid var(--border-color);
-  border-radius: 20px;
-  padding: 2rem 2.5rem;
+  border-radius: 22px;
+  padding: 2rem 2.25rem;
   display: flex;
   align-items: center;
-  gap: 2rem;
+  gap: 1.75rem;
   flex-wrap: wrap;
+  box-shadow: var(--shadow-sm);
 }
 
 .profileActions {
@@ -98,25 +99,25 @@
 .shareScorecardBtn {
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
-  background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+  gap: 0.55rem;
+  background: var(--ink-primary);
   color: #ffffff;
   border: none;
-  padding: 0.85rem 1.6rem;
-  border-radius: 14px;
-  font-size: 0.95rem;
-  font-weight: 700;
+  padding: 0.8rem 1.45rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
   letter-spacing: -0.01em;
   cursor: pointer;
-  box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 6px 18px -4px rgba(9, 13, 22, 0.35);
+  transition: all 0.2s var(--ease-out-expo);
   white-space: nowrap;
 }
 
 .shareScorecardBtn:hover:not(:disabled) {
+  background: #1e293b;
   transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(124, 58, 237, 0.45);
-  filter: brightness(1.08);
+  box-shadow: 0 10px 24px -6px rgba(9, 13, 22, 0.45);
 }
 
 .shareScorecardBtn:active:not(:disabled) {
@@ -207,10 +208,12 @@
 }
 
 .profileName {
-  font-size: 2rem;
+  font-family: var(--font-display);
+  font-size: 1.95rem;
   font-weight: 800;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
   margin: 0;
+  color: var(--ink-primary);
 }
 
 .profileMeta {
@@ -327,8 +330,11 @@
 
 /* ── Score cell ── */
 .scoreCell {
-  font-size: 0.9375rem;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9rem;
   font-weight: 700;
+  color: var(--ink-primary);
 }
 
 .noScore {
@@ -352,7 +358,9 @@
 }
 
 .percentileLabel {
-  font-size: 0.75rem;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.74rem;
   font-weight: 700;
   color: var(--primary-color);
 }
