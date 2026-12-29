@@ -20,6 +20,14 @@ export const TEAM_COLORS: readonly BattleTeamColor[] = [
   { id: 'pink', label: 'Pink', hex: '#ec4899' },
   { id: 'teal', label: 'Teal', hex: '#14b8a6' },
   { id: 'indigo', label: 'Indigo', hex: '#6366f1' },
+  { id: 'red', label: 'Red', hex: '#ef4444' },
+  { id: 'yellow', label: 'Yellow', hex: '#eab308' },
+  { id: 'lime', label: 'Lime', hex: '#84cc16' },
+  { id: 'sky', label: 'Sky', hex: '#0ea5e9' },
+  { id: 'purple', label: 'Purple', hex: '#a855f7' },
+  { id: 'fuchsia', label: 'Fuchsia', hex: '#d946ef' },
+  { id: 'gold', label: 'Gold', hex: '#fbbf24' },
+  { id: 'slate', label: 'Slate', hex: '#94a3b8' },
 ] as const;
 
 const ALLOWED_TEAM_COLOR_SET = new Set<string>(TEAM_COLORS.map(c => c.hex.toLowerCase()));

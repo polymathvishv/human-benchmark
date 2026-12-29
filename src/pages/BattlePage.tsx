@@ -126,6 +126,7 @@ export default function BattlePage({ defaultMode = 'team', isTeamsHub = false }:
   const [battleTitle, setBattleTitle] = useState('');
   const [isPublic, setIsPublic] = useState(true);
   const [teamDrafts, setTeamDrafts] = useState<BattleTeamDraft[]>(createDefaultTeams);
+  const [openColorPickerIdx, setOpenColorPickerIdx] = useState<number | null>(null);
   const [selectedTest, setSelectedTest] = useState<typeof TESTS[0] | null>(null);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState('');
@@ -232,6 +233,7 @@ export default function BattlePage({ defaultMode = 'team', isTeamsHub = false }:
 
   const handleRemoveTeamDraft = (index: number) => {
     setTeamDrafts(prev => (prev.length > 1 ? prev.filter((_, i) => i !== index) : prev));
+    setOpenColorPickerIdx(prev => (prev === index ? null : prev !== null && prev > index ? prev - 1 : prev));
   };
 
   const handleTeamNameChange = (index: number, value: string) => {
@@ -239,15 +241,9 @@ export default function BattlePage({ defaultMode = 'team', isTeamsHub = false }:
     setError('');
   };
 
-  const handleCycleTeamColor = (index: number) => {
-    setTeamDrafts(prev =>
-      prev.map((t, i) => {
-        if (i !== index) return t;
-        const currIdx = TEAM_COLORS.findIndex(c => c.hex.toLowerCase() === t.color.toLowerCase());
-        const nextIdx = (currIdx + 1) % TEAM_COLORS.length;
-        return { ...t, color: TEAM_COLORS[nextIdx].hex };
-      })
-    );
+  const handleSelectTeamColor = (index: number, hex: string) => {
+    setTeamDrafts(prev => prev.map((t, i) => (i === index ? { ...t, color: hex } : t)));
+    setOpenColorPickerIdx(null);
   };
 
   const handleCreate = async () => {
@@ -931,35 +927,64 @@ export default function BattlePage({ defaultMode = 'team', isTeamsHub = false }:
                           const colorObj = TEAM_COLORS.find(
                             c => c.hex.toLowerCase() === draft.color.toLowerCase()
                           );
+                          const isPickerOpen = openColorPickerIdx === idx;
                           return (
-                            <div key={idx} className={styles.teamDraftRow}>
-                              <button
-                                type="button"
-                                className={styles.colorCycleBtn}
-                                style={{ backgroundColor: draft.color }}
-                                onClick={() => handleCycleTeamColor(idx)}
-                                title={`Team color: ${colorObj?.label || 'Custom'} (click to change)`}
-                                aria-label={`Change color for team ${idx + 1}`}
-                              />
-                              <input
-                                type="text"
-                                className={styles.teamNameInput}
-                                placeholder={idx === 0 ? 'e.g. India' : idx === 1 ? 'e.g. USA' : `Team ${idx + 1} name`}
-                                maxLength={30}
-                                value={draft.name}
-                                onChange={e => handleTeamNameChange(idx, e.target.value)}
-                                onKeyDown={e => e.key === 'Enter' && handleCreate()}
-                              />
-                              {teamDrafts.length > 1 && (
+                            <div key={idx} className={styles.teamDraftItem}>
+                              <div className={styles.teamDraftRow}>
                                 <button
                                   type="button"
-                                  className={styles.removeTeamBtn}
-                                  onClick={() => handleRemoveTeamDraft(idx)}
-                                  aria-label={`Remove team ${idx + 1}`}
-                                  title="Remove team"
+                                  className={`${styles.colorCycleBtn} ${isPickerOpen ? styles.colorCycleBtnActive : ''}`}
+                                  style={{ backgroundColor: draft.color }}
+                                  onClick={() => setOpenColorPickerIdx(isPickerOpen ? null : idx)}
+                                  title={`Team color: ${colorObj?.label || 'Custom'} (click to pick from ${TEAM_COLORS.length} colors)`}
+                                  aria-label={`Choose color for team ${idx + 1}`}
+                                  aria-expanded={isPickerOpen}
+                                />
+                                <input
+                                  type="text"
+                                  className={styles.teamNameInput}
+                                  placeholder={idx === 0 ? 'e.g. India' : idx === 1 ? 'e.g. USA' : `Team ${idx + 1} name`}
+                                  maxLength={30}
+                                  value={draft.name}
+                                  onChange={e => handleTeamNameChange(idx, e.target.value)}
+                                  onKeyDown={e => e.key === 'Enter' && handleCreate()}
+                                />
+                                {teamDrafts.length > 1 && (
+                                  <button
+                                    type="button"
+                                    className={styles.removeTeamBtn}
+                                    onClick={() => handleRemoveTeamDraft(idx)}
+                                    aria-label={`Remove team ${idx + 1}`}
+                                    title="Remove team"
+                                  >
+                                    <X size={15} />
+                                  </button>
+                                )}
+                              </div>
+
+                              {isPickerOpen && (
+                                <div
+                                  className={styles.colorSwatchGrid}
+                                  role="listbox"
+                                  aria-label={`Select color for team ${idx + 1}`}
                                 >
-                                  <X size={15} />
-                                </button>
+                                  {TEAM_COLORS.map(c => {
+                                    const isSelected = c.hex.toLowerCase() === draft.color.toLowerCase();
+                                    return (
+                                      <button
+                                        key={c.id}
+                                        type="button"
+                                        className={`${styles.colorSwatchOption} ${isSelected ? styles.colorSwatchOptionActive : ''}`}
+                                        style={{ backgroundColor: c.hex }}
+                                        onClick={() => handleSelectTeamColor(idx, c.hex)}
+                                        title={c.label}
+                                        aria-label={c.label}
+                                        aria-selected={isSelected}
+                                        role="option"
+                                      />
+                                    );
+                                  })}
+                                </div>
                               )}
                             </div>
                           );
