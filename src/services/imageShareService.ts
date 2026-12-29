@@ -8,8 +8,12 @@ export const INVITATION_COPY = {
     `⚡ I scored ${score}${unit ? ` ${unit}` : ''} in the ${gameName} test on Human Benchmark!\n\nCan you beat my brain score? Test yourself free:\n👉 https://humanbenchmark.in`,
   scorecard: (percentile?: number) =>
     `🧠 I just tested my cognitive benchmarks on Human Benchmark${percentile ? ` and ranked Top ${100 - percentile}% globally` : ''}!\n\nThink your brain is faster? Test your reaction time, memory, aim & typing:\n👉 https://humanbenchmark.in`,
-  battle: (gameName: string, roomCode: string) =>
-    `⚔️ Join my live ${gameName} battle on Human Benchmark! Room Code: ${roomCode}\n\nCompete on the live leaderboard and see who's fastest:\n👉 https://humanbenchmark.in/battle/${roomCode}`,
+  battle: (gameName: string, roomCode: string, slug?: string | null) => {
+    const url = slug && slug.trim()
+      ? `https://humanbenchmark.in/teams/${encodeURIComponent(slug.trim())}`
+      : `https://humanbenchmark.in/battle/${roomCode}`;
+    return `⚔️ Join my live ${gameName} battle on Human Benchmark! Room Code: ${roomCode}\n\nCompete on the live leaderboard and see who's fastest:\n👉 ${url}`;
+  },
 };
 
 /**

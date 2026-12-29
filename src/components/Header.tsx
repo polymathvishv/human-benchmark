@@ -1,14 +1,13 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { User, LogOut, ChevronDown, Award, Settings, Trophy, Swords, Shield, Menu, X, Gift, Sparkles } from 'lucide-react';
+import { User, LogOut, ChevronDown, Award, Settings, Trophy, Swords, Shield, Menu, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { isUserAdFree, getRemainingAdFreeDays } from '../services/referralService';
 import AuthModal from './auth/AuthModal';
 import EditProfileModal from './auth/EditProfileModal';
 import styles from './Header.module.css';
 
 export default function Header() {
-  const { user, profile, signOut, openAuthModal, openReferralModal } = useAuth();
+  const { user, profile, signOut, openAuthModal } = useAuth();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -53,14 +52,11 @@ export default function Header() {
   const avatarGradient = profile?.avatar_color || 'linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%)';
   const initial = displayName.charAt(0).toUpperCase();
 
-  const adFree = Boolean(user && isUserAdFree(profile));
-  const remainingDays = getRemainingAdFreeDays(profile);
-
   const NAV_LINKS = [
     { to: '/', label: 'Home' },
-    { to: '/leaderboard', label: 'Leaderboard' },
-    { to: '/battle', label: 'Battles', icon: <Swords size={14} /> },
     { to: '/teams', label: 'Teams', icon: <Shield size={14} /> },
+    { to: '/battle', label: 'Battles', icon: <Swords size={14} /> },
+    { to: '/leaderboard', label: 'Leaderboard' },
     { to: '/dashboard', label: 'Score Card' },
     { to: '/science', label: 'Articles' },
     { to: '/about', label: 'About' },
@@ -94,26 +90,6 @@ export default function Header() {
               );
             })}
 
-            {/* "Get 1 Month Ad-Free" Button */}
-            <button
-              type="button"
-              className={`${styles.adFreeNavBtn} ${adFree ? styles.adFreeNavBtnActive : ''}`}
-              onClick={openReferralModal}
-              title="Refer friends to earn 30 days of ad-free access"
-            >
-              {adFree ? (
-                <>
-                  <Sparkles size={14} className={styles.adFreeIcon} />
-                  <span>Ad-Free ({remainingDays}d)</span>
-                </>
-              ) : (
-                <>
-                  <Gift size={14} className={styles.adFreeIcon} />
-                  <span>Get 1 Month Ad-Free</span>
-                </>
-              )}
-            </button>
-
             {/* Desktop Auth */}
             <div className={styles.authActions}>
               {user ? (
@@ -142,9 +118,6 @@ export default function Header() {
                       <Link to="/leaderboard" className={styles.dropdownItem} onClick={() => setIsDropdownOpen(false)}>
                         <Trophy size={16} /><span>Global Leaderboards</span>
                       </Link>
-                      <button className={styles.dropdownItem} onClick={() => { setIsDropdownOpen(false); openReferralModal(); }}>
-                        <Gift size={16} /><span>Referrals &amp; Ad-Free</span>
-                      </button>
                       <button className={styles.dropdownItem} onClick={() => { setIsDropdownOpen(false); setIsEditProfileOpen(true); }}>
                         <Settings size={16} /><span>Edit Profile</span>
                       </button>
@@ -239,19 +212,6 @@ export default function Header() {
             );
           })}
         </nav>
-
-        {/* Mobile Referral Button */}
-        <button
-          type="button"
-          className={`${styles.drawerAdFreeBtn} ${adFree ? styles.drawerAdFreeBtnActive : ''}`}
-          onClick={() => {
-            setIsMobileMenuOpen(false);
-            openReferralModal();
-          }}
-        >
-          {adFree ? <Sparkles size={16} /> : <Gift size={16} />}
-          <span>{adFree ? `Ad-Free Active (${remainingDays}d)` : 'Get 1 Month Ad-Free'}</span>
-        </button>
 
         {/* Drawer Footer Auth Actions */}
         <div className={styles.drawerFooter}>

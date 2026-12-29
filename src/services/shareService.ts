@@ -154,7 +154,10 @@ export const getScoreCardShareMessage = (items: ScoreCardItem[], overallPercenti
   return `🧠 My Human Benchmark Scorecard:\n\n${lines.join('\n')}\n\n${overallText}\nCan you beat my brain score?\n${getScoreCardShareUrl()}`;
 };
 
-export const getBattleShareUrl = (roomCode: string) => `${BASE_URL}/battle/${roomCode}`;
+export const getBattleShareUrl = (roomCode: string, slug?: string | null) =>
+  slug && slug.trim()
+    ? `${BASE_URL}/teams/${encodeURIComponent(slug.trim())}`
+    : `${BASE_URL}/battle/${roomCode}`;
 
 export interface BattleShareData {
   roomCode: string;

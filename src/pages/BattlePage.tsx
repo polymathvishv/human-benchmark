@@ -14,6 +14,7 @@ import {
   fetchGlobalTeamBattles,
   lookupBattleOrTeamByCode,
   formatBattleAverage,
+  getTeamBattlePath,
   TEAM_COLORS,
   type BattleMode,
   type BattleTeamDraft,
@@ -48,6 +49,13 @@ const TESTS = [
 
 const RIVALRY_PRESETS: Array<{ title: string; teams: BattleTeamDraft[] }> = [
   {
+    title: 'USA vs China',
+    teams: [
+      { name: 'USA', color: '#3b82f6' },
+      { name: 'China', color: '#f43f5e' },
+    ],
+  },
+  {
     title: 'India vs USA',
     teams: [
       { name: 'India', color: '#f97316' },
@@ -55,17 +63,10 @@ const RIVALRY_PRESETS: Array<{ title: string; teams: BattleTeamDraft[] }> = [
     ],
   },
   {
-    title: 'India vs Pakistan',
+    title: 'Brazil vs Argentina',
     teams: [
-      { name: 'India', color: '#f97316' },
-      { name: 'Pakistan', color: '#10b981' },
-    ],
-  },
-  {
-    title: 'Gujarat vs Maharashtra',
-    teams: [
-      { name: 'Gujarat', color: '#f59e0b' },
-      { name: 'Maharashtra', color: '#8b5cf6' },
+      { name: 'Brazil', color: '#10b981' },
+      { name: 'Argentina', color: '#06b6d4' },
     ],
   },
 ];
@@ -183,9 +184,9 @@ export default function BattlePage({ defaultMode = 'team', isTeamsHub = false }:
     setJoiningCode(false);
 
     if (result.kind === 'room') {
-      navigate(`/battle/${result.roomCode}`);
+      navigate(getTeamBattlePath(result.roomCode, result.roomSlug));
     } else if (result.kind === 'team') {
-      navigate(`/battle/${result.roomCode}?team=${encodeURIComponent(result.teamCode)}`);
+      navigate(getTeamBattlePath(result.roomCode, result.roomSlug, result.teamCode));
     } else {
       setCodeError(`No battle room or team found for "${raw.toUpperCase()}".`);
     }
@@ -301,7 +302,7 @@ export default function BattlePage({ defaultMode = 'team', isTeamsHub = false }:
       return;
     }
 
-    navigate(`/battle/${result.roomCode}`, {
+    navigate(getTeamBattlePath(result.roomCode, result.slug), {
       state: result.teamWarning ? { teamWarning: result.teamWarning } : undefined,
     });
   };
@@ -364,7 +365,7 @@ export default function BattlePage({ defaultMode = 'team', isTeamsHub = false }:
     '@type': 'WebPage',
     name: pageTitle,
     description:
-      'Join permanent global team battles like India vs USA, India vs Pakistan, and Gujarat vs Maharashtra with unlimited players per team. No sign-in required.',
+      'Join permanent global team battles like USA vs China, India vs USA, and Brazil vs Argentina with unlimited players per team. No sign-in required to play.',
     url: pageUrl,
   };
 
@@ -372,7 +373,7 @@ export default function BattlePage({ defaultMode = 'team', isTeamsHub = false }:
     <>
       <SEO
         title={pageTitle}
-        description="Join live permanent global team battles with unlimited players per team — India vs USA, Gujarat vs Maharashtra, and more — or launch your own Solo or Team room across 15 tests."
+        description="Join live permanent global team battles with unlimited players per team — USA vs China, India vs USA, Brazil vs Argentina, and more — or launch your own room across 15 tests."
         canonical={pageUrl}
         jsonLd={schema}
       />
@@ -390,11 +391,11 @@ export default function BattlePage({ defaultMode = 'team', isTeamsHub = false }:
             {isTeamsHub ? 'Global Team Battles' : 'Cognitive Test Battles'}
           </h1>
           <p className={styles.heroSubtitle}>
-            Represent your country, state, or squad in permanent battles like <strong>India vs USA</strong>, <strong>India vs Pakistan</strong>, and <strong>Gujarat vs Maharashtra</strong> — with <strong>unlimited players</strong> and zero time limit.
+            Represent your country, region, or squad in permanent battles like <strong>USA vs China</strong>, <strong>India vs USA</strong>, and <strong>Brazil vs Argentina</strong> — with <strong>unlimited players</strong> and zero time limit.
           </p>
           <div className={styles.heroTags}>
-            <a href="#top-teams" className={styles.heroTag}>Top Teams</a>
             <a href="#live-battles" className={styles.heroTag}>Live Rivalries</a>
+            <a href="#top-teams" className={styles.heroTag}>Top Teams</a>
             <a href="#create" className={styles.heroTag}>Create Team / Room</a>
             <Link to="/leaderboard" className={styles.heroTag}>Global Leaderboards</Link>
           </div>
@@ -514,6 +515,107 @@ export default function BattlePage({ defaultMode = 'team', isTeamsHub = false }:
             )}
           </section>
 
+          {/* ── Live Permanent Team Battles Directory ── */}
+          <section id="live-battles" className={styles.directorySection}>
+            <div className={styles.directoryHeader}>
+              <div>
+                <p className={styles.sectionLabel}>Always Open · Never Expires</p>
+                <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
+                  Live Global Team Battles
+                </h2>
+              </div>
+              <span className={styles.permanentPill}>
+                <InfinityIcon size={12} /> Live Forever
+              </span>
+            </div>
+
+            {directory?.migrationNeeded && (
+              <div className={styles.migrationNote}>
+                Run <code>supabase/team_battles_migration.sql</code>, <code>supabase/global_teams_migration.sql</code>, and <code>supabase/team_auth_and_delete_migration.sql</code> in your Supabase SQL Editor to enable live global teams.
+              </div>
+            )}
+
+            {loadingDir ? (
+              <div className={styles.dirLoading}>
+                <Loader2 size={24} className="spinning" color="#34d399" />
+                <span>Loading battle rooms…</span>
+              </div>
+            ) : filteredRooms.length === 0 ? (
+              <div className={styles.dirEmpty}>
+                <Swords size={34} style={{ opacity: 0.35 }} />
+                <p className={styles.dirEmptyTitle}>
+                  {normalizedQuery || gameFilter !== 'all'
+                    ? 'No global battle rooms match your search.'
+                    : 'Ready to launch the first global battle?'}
+                </p>
+                <p className={styles.dirEmptySub}>
+                  Click any rivalry preset in the form below to create a permanent room right now.
+                </p>
+              </div>
+            ) : (
+              <div className={styles.roomsGrid}>
+                {filteredRooms.map(room => (
+                  <Link
+                    key={room.id}
+                    to={getTeamBattlePath(room.roomCode, room.slug)}
+                    className={styles.roomCard}
+                  >
+                    <div className={styles.roomCardTop}>
+                      <div className={styles.roomCardBadges}>
+                        <span className={styles.roomLiveBadge}>
+                          <span className={styles.roomLiveDot} />
+                          Live Forever
+                        </span>
+                        <span className={styles.roomCodeTag}>{room.roomCode}</span>
+                      </div>
+                      <span className={styles.roomGameTag}>{room.gameName}</span>
+                    </div>
+
+                    <h3 className={styles.roomCardTitle}>{room.title}</h3>
+
+                    <div className={styles.roomCardTeams}>
+                      {room.teamStandings.length === 0 ? (
+                        <span className={styles.roomNoTeams}>No teams yet — be the first to create one!</span>
+                      ) : (
+                        room.teamStandings.slice(0, 3).map(st => (
+                          <div key={st.team.id} className={styles.roomTeamPreviewRow}>
+                            <span className={styles.roomTeamPreviewLeft}>
+                              <span
+                                className={styles.topTeamDot}
+                                style={{ backgroundColor: st.team.color }}
+                              />
+                              <span className={styles.roomTeamPreviewName}>{st.team.name}</span>
+                              <span className={styles.roomTeamPreviewCnt}>({st.playerCount})</span>
+                            </span>
+                            <span className={styles.roomTeamPreviewAvg}>
+                              {st.averageScore !== null
+                                ? formatBattleAverage(room.gameId, st.averageScore)
+                                : '—'}
+                            </span>
+                          </div>
+                        ))
+                      )}
+                      {room.teamStandings.length > 3 && (
+                        <span className={styles.roomMoreTeams}>
+                          +{room.teamStandings.length - 3} more teams
+                        </span>
+                      )}
+                    </div>
+
+                    <div className={styles.roomCardFooter}>
+                      <span className={styles.roomCardPlayers}>
+                        <Users size={13} /> {room.playerCount} players · ∞
+                      </span>
+                      <span className={styles.roomCardJoin}>
+                        Join &amp; Pick Team <ArrowRight size={14} />
+                      </span>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </section>
+
           {/* ── Top Global Teams ── */}
           <section id="top-teams" className={styles.directorySection}>
             <div className={styles.directoryHeader}>
@@ -531,12 +633,6 @@ export default function BattlePage({ defaultMode = 'team', isTeamsHub = false }:
                 Create a Team
               </a>
             </div>
-
-            {directory?.migrationNeeded && (
-              <div className={styles.migrationNote}>
-                Run <code>supabase/team_battles_migration.sql</code>, <code>supabase/global_teams_migration.sql</code>, and <code>supabase/team_auth_and_delete_migration.sql</code> in your Supabase SQL Editor to enable live global teams.
-              </div>
-            )}
 
             {dirActionError && (
               <div className={styles.dirErrorBanner}>
@@ -560,7 +656,7 @@ export default function BattlePage({ defaultMode = 'team', isTeamsHub = false }:
                 <p className={styles.dirEmptySub}>
                   {normalizedQuery || gameFilter !== 'all'
                     ? 'Try clearing your filter or create your own battle below.'
-                    : 'Use the 1-click presets below to launch India vs USA, India vs Pakistan, or Gujarat vs Maharashtra!'}
+                    : 'Use the 1-click presets below to launch USA vs China, India vs USA, Brazil vs Argentina, and more!'}
                 </p>
               </div>
             ) : (
@@ -568,9 +664,7 @@ export default function BattlePage({ defaultMode = 'team', isTeamsHub = false }:
                 {filteredTopTeams.map((team, idx) => {
                   const rank = idx + 1;
                   const rankBadge = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `#${rank}`;
-                  const joinUrl = team.teamCode
-                    ? `/battle/${team.roomCode}?team=${encodeURIComponent(team.teamCode)}`
-                    : `/battle/${team.roomCode}`;
+                  const joinUrl = getTeamBattlePath(team.roomCode, team.roomSlug, team.teamCode);
                   const isOwner = Boolean(user && team.createdBy && team.createdBy === user.id);
                   const isConfirming = confirmDeleteTeamId === team.teamId;
                   const isDeleting = deletingTeamId === team.teamId;
@@ -676,101 +770,6 @@ export default function BattlePage({ defaultMode = 'team', isTeamsHub = false }:
                     </div>
                   );
                 })}
-              </div>
-            )}
-          </section>
-
-          {/* ── Live Permanent Team Battles Directory ── */}
-          <section id="live-battles" className={styles.directorySection}>
-            <div className={styles.directoryHeader}>
-              <div>
-                <p className={styles.sectionLabel}>Always Open · Never Expires</p>
-                <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
-                  Live Global Team Battles
-                </h2>
-              </div>
-              <span className={styles.permanentPill}>
-                <InfinityIcon size={12} /> Live Forever
-              </span>
-            </div>
-
-            {loadingDir ? (
-              <div className={styles.dirLoading}>
-                <Loader2 size={24} className="spinning" color="#34d399" />
-                <span>Loading battle rooms…</span>
-              </div>
-            ) : filteredRooms.length === 0 ? (
-              <div className={styles.dirEmpty}>
-                <Swords size={34} style={{ opacity: 0.35 }} />
-                <p className={styles.dirEmptyTitle}>
-                  {normalizedQuery || gameFilter !== 'all'
-                    ? 'No global battle rooms match your search.'
-                    : 'Ready to launch the first global battle?'}
-                </p>
-                <p className={styles.dirEmptySub}>
-                  Click any rivalry preset in the form below to create a permanent room right now.
-                </p>
-              </div>
-            ) : (
-              <div className={styles.roomsGrid}>
-                {filteredRooms.map(room => (
-                  <Link
-                    key={room.id}
-                    to={`/battle/${room.roomCode}`}
-                    className={styles.roomCard}
-                  >
-                    <div className={styles.roomCardTop}>
-                      <div className={styles.roomCardBadges}>
-                        <span className={styles.roomLiveBadge}>
-                          <span className={styles.roomLiveDot} />
-                          Live Forever
-                        </span>
-                        <span className={styles.roomCodeTag}>{room.roomCode}</span>
-                      </div>
-                      <span className={styles.roomGameTag}>{room.gameName}</span>
-                    </div>
-
-                    <h3 className={styles.roomCardTitle}>{room.title}</h3>
-
-                    <div className={styles.roomCardTeams}>
-                      {room.teamStandings.length === 0 ? (
-                        <span className={styles.roomNoTeams}>No teams yet — be the first to create one!</span>
-                      ) : (
-                        room.teamStandings.slice(0, 3).map(st => (
-                          <div key={st.team.id} className={styles.roomTeamPreviewRow}>
-                            <span className={styles.roomTeamPreviewLeft}>
-                              <span
-                                className={styles.topTeamDot}
-                                style={{ backgroundColor: st.team.color }}
-                              />
-                              <span className={styles.roomTeamPreviewName}>{st.team.name}</span>
-                              <span className={styles.roomTeamPreviewCnt}>({st.playerCount})</span>
-                            </span>
-                            <span className={styles.roomTeamPreviewAvg}>
-                              {st.averageScore !== null
-                                ? formatBattleAverage(room.gameId, st.averageScore)
-                                : '—'}
-                            </span>
-                          </div>
-                        ))
-                      )}
-                      {room.teamStandings.length > 3 && (
-                        <span className={styles.roomMoreTeams}>
-                          +{room.teamStandings.length - 3} more teams
-                        </span>
-                      )}
-                    </div>
-
-                    <div className={styles.roomCardFooter}>
-                      <span className={styles.roomCardPlayers}>
-                        <Users size={13} /> {room.playerCount} players · ∞
-                      </span>
-                      <span className={styles.roomCardJoin}>
-                        Join &amp; Pick Team <ArrowRight size={14} />
-                      </span>
-                    </div>
-                  </Link>
-                ))}
               </div>
             )}
           </section>
@@ -892,7 +891,7 @@ export default function BattlePage({ defaultMode = 'team', isTeamsHub = false }:
                         id="battle-title"
                         type="text"
                         className={styles.nameInput}
-                        placeholder="e.g. India vs USA or Gujarat vs Maharashtra"
+                        placeholder="e.g. USA vs China, India vs USA, or Brazil vs Argentina"
                         maxLength={60}
                         value={battleTitle}
                         onChange={e => setBattleTitle(e.target.value)}

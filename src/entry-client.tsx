@@ -1,5 +1,5 @@
 import { StrictMode } from 'react'
-import { hydrateRoot } from 'react-dom/client'
+import { createRoot, hydrateRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App.tsx'
 import './index.css'
@@ -12,11 +12,20 @@ if (typeof window !== 'undefined') {
   })
 }
 
-hydrateRoot(
-  document.getElementById('root')!,
+const rootEl = document.getElementById('root')!
+const appTree = (
   <StrictMode>
     <BrowserRouter>
       <App />
     </BrowserRouter>
-  </StrictMode>,
+  </StrictMode>
 )
+
+// Dynamic Vercel SSR routes (/teams/:slug) inject crawler-readable HTML marked with
+// data-dynamic-ssr so mounting via createRoot avoids React hydration mismatch warnings.
+if (rootEl.hasAttribute('data-dynamic-ssr')) {
+  rootEl.removeAttribute('data-dynamic-ssr')
+  createRoot(rootEl).render(appTree)
+} else {
+  hydrateRoot(rootEl, appTree)
+}

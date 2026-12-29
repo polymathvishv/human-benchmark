@@ -30,6 +30,27 @@ export function sanitizeTeamColor(color: string | null | undefined): string {
   return ALLOWED_TEAM_COLOR_SET.has(normalized) ? normalized : TEAM_COLORS[0].hex;
 }
 
+/**
+ * Display title for a battle room. Falls back to team names when no custom title is set
+ * (e.g. "Alpha vs SUNDAY Reaction Time Team Battle").
+ */
+export function formatBattleRoomTitle(
+  customTitle: string | null | undefined,
+  gameName: string,
+  mode: BattleMode,
+  teamNames: string[] = []
+): string {
+  const trimmed = customTitle?.trim();
+  if (trimmed) return trimmed;
+  if (mode !== 'team') return `${gameName} Battle`;
+
+  const names = teamNames.map(n => n.trim()).filter(Boolean);
+  if (names.length === 0) return `${gameName} Team Battle`;
+  if (names.length === 1) return `${names[0]} ${gameName} Team Battle`;
+  if (names.length <= 3) return `${names.join(' vs ')} ${gameName} Team Battle`;
+  return `${names[0]} vs ${names[1]} (+${names.length - 2} more) ${gameName} Team Battle`;
+}
+
 export const BATTLE_GAME_PATHS: Record<string, string> = {
   'reaction-time': '/reaction-time',
   'audio-reaction-time': '/audio-reaction-time',
@@ -75,6 +96,7 @@ export interface BattleTeam {
 export interface BattleRoom {
   id: string;
   roomCode: string;
+  slug: string | null;
   hostName: string;
   title: string | null;
   gameId: string;
@@ -82,6 +104,8 @@ export interface BattleRoom {
   mode: BattleMode;
   maxPlayers: number | null; // null means unlimited (team battles)
   isPublic: boolean;
+  isFeatured: boolean;
+  isIndexable: boolean;
   isPermanent: boolean;
   createdAt: string;
   expiresAt: string | null; // null means never expires (team battles)
@@ -120,10 +144,13 @@ export interface BattleRoomWithScores extends BattleRoom {
 export interface GlobalTeamBattleRoom {
   id: string;
   roomCode: string;
+  slug: string | null;
   title: string;
   hostName: string;
   gameId: string;
   gameName: string;
+  isFeatured: boolean;
+  isIndexable: boolean;
   playerCount: number;
   teamCount: number;
   teamStandings: BattleTeamStanding[];
@@ -138,6 +165,7 @@ export interface GlobalTopTeamEntry {
   createdBy: string | null;
   roomId: string;
   roomCode: string;
+  roomSlug: string | null;
   roomTitle: string;
   gameId: string;
   gameName: string;
@@ -157,8 +185,8 @@ export interface GlobalTeamDirectory {
 }
 
 export type CodeLookupResult =
-  | { kind: 'room'; roomCode: string }
-  | { kind: 'team'; roomCode: string; teamCode: string; teamName: string }
+  | { kind: 'room'; roomCode: string; roomSlug?: string | null }
+  | { kind: 'team'; roomCode: string; roomSlug?: string | null; teamCode: string; teamName: string }
   | { kind: 'not_found' };
 
 export interface CreateBattleRoomOptions {
@@ -169,7 +197,7 @@ export interface CreateBattleRoomOptions {
 }
 
 export type CreateBattleRoomResult =
-  | { ok: true; roomCode: string; roomId: string; teamWarning?: string }
+  | { ok: true; roomCode: string; roomId: string; slug?: string | null; teamWarning?: string }
   | { ok: false; error: 'auth_required' | 'migration_required' | 'error'; message: string };
 
 export type CreateBattleTeamResult =
@@ -206,6 +234,9 @@ function isMissingSchemaError(error: { code?: string; message?: string } | null 
     msg.includes('team_code') ||
     msg.includes('created_by') ||
     msg.includes('is_public') ||
+    msg.includes('is_featured') ||
+    msg.includes('is_indexable') ||
+    (msg.includes('slug') && (msg.includes('column') || msg.includes('schema cache'))) ||
     (msg.includes('column') && (msg.includes('mode') || msg.includes('title')) && msg.includes('does not exist'))
   );
 }
@@ -309,6 +340,71 @@ function mapTeamRow(row: {
 }
 
 /**
+ * Build the canonical route path for a team battle (prefers /teams/:slug, falls back to /battle/:roomCode).
+ */
+export function getTeamBattlePath(
+  roomCode: string,
+  slug?: string | null,
+  teamCode?: string | null
+): string {
+  const base = slug && slug.trim() ? `/teams/${encodeURIComponent(slug.trim())}` : `/battle/${roomCode}`;
+  return teamCode ? `${base}?team=${encodeURIComponent(teamCode)}` : base;
+}
+
+function slugifySegment(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+/**
+ * Generate a collision-free immutable SEO slug for a new team battle room
+ * (e.g., "india-vs-usa-reaction-time").
+ */
+async function generateUniqueTeamSlug(
+  title: string | null,
+  gameId: string,
+  gameName: string,
+  teamNames: string[],
+  roomCode: string
+): Promise<string> {
+  const cleanTeamNames = teamNames.map(n => n.trim()).filter(Boolean).slice(0, 2);
+  const labelSource = title?.trim() || cleanTeamNames.join(' vs ') || gameName;
+  let baseSlug = slugifySegment(labelSource);
+  const gameSlug = slugifySegment(gameId || gameName);
+
+  if (!baseSlug) {
+    baseSlug = gameSlug || `team-battle-${roomCode.toLowerCase()}`;
+  } else if (gameSlug && !baseSlug.includes(gameSlug)) {
+    baseSlug = `${baseSlug}-${gameSlug}`;
+  }
+
+  baseSlug = baseSlug.slice(0, 80).replace(/^-+|-+$/g, '');
+  let candidate = baseSlug;
+
+  const { data: firstHit, error: firstErr } = await supabase
+    .from('battle_rooms')
+    .select('id')
+    .eq('slug', candidate)
+    .maybeSingle();
+
+  // If slug column hasn't been migrated yet, skip extra checks and return candidate
+  if (firstErr && isMissingSchemaError(firstErr)) return candidate;
+  if (!firstHit) return candidate;
+
+  candidate = `${baseSlug}-${roomCode.slice(0, 4).toLowerCase()}`;
+  const { data: secondHit } = await supabase
+    .from('battle_rooms')
+    .select('id')
+    .eq('slug', candidate)
+    .maybeSingle();
+
+  if (!secondHit) return candidate;
+  return `${baseSlug}-${roomCode.toLowerCase()}`;
+}
+
+/**
  * Create a new solo (48h, max 100) or team (permanent, unlimited) battle room
  */
 export async function createBattleRoom(
@@ -351,9 +447,17 @@ export async function createBattleRoom(
       attempts++;
     }
 
+    // Generate immutable SEO slug once at creation for team battles
+    let teamSlug: string | null = null;
+    if (mode === 'team') {
+      const draftNames = (options.initialTeams || []).map(t => t.name);
+      teamSlug = await generateUniqueTeamSlug(trimmedTitle, gameId, gameName, draftNames, roomCode);
+    }
+
     // Team rooms are permanent (expires_at = null, max_players = null)
     const insertPayload: {
       room_code: string;
+      slug?: string | null;
       host_name: string;
       title?: string | null;
       game_id: string;
@@ -364,6 +468,7 @@ export async function createBattleRoom(
       expires_at: string | null;
     } = {
       room_code: roomCode,
+      ...(teamSlug ? { slug: teamSlug } : {}),
       host_name: hostName.trim() || 'Host',
       title: trimmedTitle,
       game_id: gameId,
@@ -377,14 +482,33 @@ export async function createBattleRoom(
           : new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
     };
 
+    let savedSlug: string | null = teamSlug;
     let { data, error } = await supabase
       .from('battle_rooms')
       .insert(insertPayload)
-      .select('id, room_code')
+      .select('id, room_code, slug')
       .single();
+
+    // Fallback if seo_team_pages_migration.sql (slug column) hasn't run yet
+    if (error && mode === 'team' && isMissingSchemaError(error)) {
+      const msg = (error.message || '').toLowerCase();
+      if (msg.includes('slug')) {
+        savedSlug = null;
+        const { slug: _ignoredSlug, ...withoutSlug } = insertPayload;
+        void _ignoredSlug;
+        const slugFallback = await supabase
+          .from('battle_rooms')
+          .insert(withoutSlug)
+          .select('id, room_code')
+          .single();
+        data = slugFallback.data ? { ...slugFallback.data, slug: null } : null;
+        error = slugFallback.error;
+      }
+    }
 
     // Fallback if global_teams_migration.sql (title/is_public/nullable expires_at) hasn't run yet
     if (error && mode === 'team' && (isMissingSchemaError(error) || error.code === '23502')) {
+      savedSlug = null;
       const teamFallback = await supabase
         .from('battle_rooms')
         .insert({
@@ -397,7 +521,7 @@ export async function createBattleRoom(
         })
         .select('id, room_code')
         .single();
-      data = teamFallback.data;
+      data = teamFallback.data ? { ...teamFallback.data, slug: null } : null;
       error = teamFallback.error;
     }
 
@@ -414,7 +538,7 @@ export async function createBattleRoom(
         })
         .select('id, room_code')
         .single();
-      data = legacyRetry.data;
+      data = legacyRetry.data ? { ...legacyRetry.data, slug: null } : null;
       error = legacyRetry.error;
     }
 
@@ -486,7 +610,13 @@ export async function createBattleRoom(
       }
     }
 
-    return { ok: true, roomCode: data.room_code, roomId: data.id, teamWarning };
+    return {
+      ok: true,
+      roomCode: data.room_code,
+      roomId: data.id,
+      slug: (typeof data.slug === 'string' && data.slug.trim()) ? data.slug.trim() : savedSlug,
+      teamWarning,
+    };
   } catch (err) {
     console.error('Error in createBattleRoom:', err);
     return { ok: false, error: 'error', message: 'Something went wrong. Please try again.' };
@@ -804,10 +934,14 @@ export async function fetchGlobalTeamBattles(): Promise<GlobalTeamDirectory> {
       const rId = String(r.id);
       const gameId = String(r.game_id);
       const gameName = String(r.game_name);
-      const roomTitle = (typeof r.title === 'string' && r.title.trim()) || `${gameName} Team Battle`;
-      const lowerBetter = isLowerBetter(gameId);
-
       const roomTeams = teamsByRoom.get(rId) || [];
+      const roomTitle = formatBattleRoomTitle(
+        typeof r.title === 'string' ? r.title : null,
+        gameName,
+        'team',
+        roomTeams.map(t => t.name)
+      );
+      const lowerBetter = isLowerBetter(gameId);
       const roomScores = (scoresByRoom.get(rId) || []).sort((a, b) => {
         if (a.score !== b.score) return lowerBetter ? a.score - b.score : b.score - a.score;
         return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
@@ -816,13 +950,17 @@ export async function fetchGlobalTeamBattles(): Promise<GlobalTeamDirectory> {
       const standings = computeTeamStandings(roomTeams, roomScores, gameId);
       totalPlayers += roomScores.length;
 
+      const roomSlug = typeof r.slug === 'string' && r.slug.trim() ? r.slug.trim() : null;
       globalRooms.push({
         id: rId,
         roomCode: String(r.room_code),
+        slug: roomSlug,
         title: roomTitle,
         hostName: String(r.host_name || 'Host'),
         gameId,
         gameName,
+        isFeatured: Boolean(r.is_featured),
+        isIndexable: Boolean(r.is_indexable),
         playerCount: roomScores.length,
         teamCount: roomTeams.length,
         teamStandings: standings,
@@ -838,6 +976,7 @@ export async function fetchGlobalTeamBattles(): Promise<GlobalTeamDirectory> {
           createdBy: st.team.createdBy,
           roomId: rId,
           roomCode: String(r.room_code),
+          roomSlug,
           roomTitle,
           gameId,
           gameName,
@@ -883,14 +1022,27 @@ export async function lookupBattleOrTeamByCode(rawCode: string): Promise<CodeLoo
 
   try {
     // 1. Check battle_rooms.room_code
-    const { data: room } = await supabase
+    let { data: room, error: roomErr } = await supabase
       .from('battle_rooms')
-      .select('room_code')
+      .select('room_code, slug')
       .eq('room_code', code)
       .maybeSingle();
 
+    if (roomErr && isMissingSchemaError(roomErr)) {
+      const retry = await supabase
+        .from('battle_rooms')
+        .select('room_code')
+        .eq('room_code', code)
+        .maybeSingle();
+      room = retry.data ? { ...retry.data, slug: null } : null;
+    }
+
     if (room?.room_code) {
-      return { kind: 'room', roomCode: room.room_code };
+      return {
+        kind: 'room',
+        roomCode: room.room_code,
+        roomSlug: typeof room.slug === 'string' && room.slug.trim() ? room.slug.trim() : null,
+      };
     }
 
     // 2. Check battle_teams.team_code
@@ -901,16 +1053,29 @@ export async function lookupBattleOrTeamByCode(rawCode: string): Promise<CodeLoo
       .maybeSingle();
 
     if (!teamError && team?.room_id) {
-      const { data: parentRoom } = await supabase
+      let { data: parentRoom, error: parentErr } = await supabase
         .from('battle_rooms')
-        .select('room_code')
+        .select('room_code, slug')
         .eq('id', team.room_id)
         .maybeSingle();
+
+      if (parentErr && isMissingSchemaError(parentErr)) {
+        const retryParent = await supabase
+          .from('battle_rooms')
+          .select('room_code')
+          .eq('id', team.room_id)
+          .maybeSingle();
+        parentRoom = retryParent.data ? { ...retryParent.data, slug: null } : null;
+      }
 
       if (parentRoom?.room_code) {
         return {
           kind: 'team',
           roomCode: parentRoom.room_code,
+          roomSlug:
+            typeof parentRoom.slug === 'string' && parentRoom.slug.trim()
+              ? parentRoom.slug.trim()
+              : null,
           teamCode: (team.team_code || code).toUpperCase(),
           teamName: team.name,
         };
@@ -922,6 +1087,106 @@ export async function lookupBattleOrTeamByCode(rawCode: string): Promise<CodeLoo
     console.error('Error in lookupBattleOrTeamByCode:', err);
     return { kind: 'not_found' };
   }
+}
+
+/**
+ * Internal helper to hydrate teams, scores, and computed standings for a battle_rooms row.
+ */
+async function buildBattleRoomWithScores(room: Record<string, unknown>): Promise<BattleRoomWithScores> {
+  const roomId = String(room.id);
+  const gameId = String(room.game_id);
+  const gameName = String(room.game_name);
+  const mode: BattleMode = room.mode === 'team' ? 'team' : 'solo';
+
+  const [scoreRows, teamsResult] = await Promise.all([
+    fetchAllRoomScores(roomId),
+    mode === 'team'
+      ? supabase
+          .from('battle_teams')
+          .select('*')
+          .eq('room_id', roomId)
+          .order('created_at', { ascending: true })
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+
+  if (teamsResult.error && !isMissingSchemaError(teamsResult.error)) {
+    console.error('Error fetching battle teams:', teamsResult.error);
+  }
+
+  const mappedTeams: BattleTeam[] = (teamsResult.data || []).map(t => mapTeamRow(t));
+  const teamMap = new Map<string, BattleTeam>(mappedTeams.map(t => [t.id, t]));
+
+  // Team battle rooms are ALWAYS permanent (no 48-hour limit)
+  const isPermanent = mode === 'team' || room.expires_at === null;
+  const maxPlayersRaw = room.max_players === null || room.max_players === undefined ? null : Number(room.max_players);
+  const expiresAtRaw = typeof room.expires_at === 'string' ? room.expires_at : null;
+
+  const mappedRoom: BattleRoom = {
+    id: roomId,
+    roomCode: String(room.room_code),
+    slug: typeof room.slug === 'string' && room.slug.trim() ? room.slug.trim() : null,
+    hostName: String(room.host_name || 'Host'),
+    title: typeof room.title === 'string' && room.title.trim() ? room.title.trim() : null,
+    gameId,
+    gameName,
+    mode,
+    maxPlayers: mode === 'team' ? null : (maxPlayersRaw ?? 100),
+    isPublic: mode === 'team' ? (typeof room.is_public === 'boolean' ? room.is_public : true) : false,
+    isFeatured: Boolean(room.is_featured),
+    isIndexable: Boolean(room.is_indexable),
+    isPermanent,
+    createdAt: String(room.created_at),
+    expiresAt: isPermanent ? null : expiresAtRaw,
+  };
+
+  const mappedScores: BattleScore[] = scoreRows
+    .filter(s => isValidGameScore(gameId, Number(s.score)))
+    .map(s => {
+      const teamId = typeof s.team_id === 'string' ? s.team_id : null;
+      const team = teamId ? teamMap.get(teamId) : undefined;
+      return {
+        id: Number(s.id),
+        roomId: String(s.room_id),
+        teamId,
+        teamName: team?.name ?? null,
+        teamColor: team?.color ?? null,
+        playerName: String(s.player_name),
+        score: Number(s.score),
+        createdAt: String(s.created_at),
+      };
+    });
+
+  const lowerBetter = isLowerBetter(gameId);
+  const sortedScores = [...mappedScores].sort((a, b) => {
+    if (a.score !== b.score) {
+      return lowerBetter ? a.score - b.score : b.score - a.score;
+    }
+    return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+  });
+
+  const teamStandings =
+    mode === 'team' ? computeTeamStandings(mappedTeams, sortedScores, gameId) : [];
+
+  const now = new Date();
+  const isExpired = isPermanent
+    ? false
+    : mappedRoom.expiresAt
+      ? new Date(mappedRoom.expiresAt) < now
+      : false;
+  const playerCount = sortedScores.length;
+  const isUnlimited = mode === 'team' || mappedRoom.maxPlayers === null;
+  const isFull = !isUnlimited && playerCount >= (mappedRoom.maxPlayers ?? 100);
+
+  return {
+    ...mappedRoom,
+    scores: sortedScores,
+    teams: mappedTeams,
+    teamStandings,
+    isExpired,
+    isFull,
+    isUnlimited,
+    playerCount,
+  };
 }
 
 /**
@@ -940,93 +1205,37 @@ export async function fetchBattleRoom(roomCode: string): Promise<BattleRoomWithS
       return null;
     }
 
-    const mode: BattleMode = room.mode === 'team' ? 'team' : 'solo';
-
-    const [scoreRows, teamsResult] = await Promise.all([
-      fetchAllRoomScores(room.id),
-      mode === 'team'
-        ? supabase
-            .from('battle_teams')
-            .select('*')
-            .eq('room_id', room.id)
-            .order('created_at', { ascending: true })
-        : Promise.resolve({ data: [], error: null }),
-    ]);
-
-    if (teamsResult.error && !isMissingSchemaError(teamsResult.error)) {
-      console.error('Error fetching battle teams:', teamsResult.error);
-    }
-
-    const mappedTeams: BattleTeam[] = (teamsResult.data || []).map(t => mapTeamRow(t));
-    const teamMap = new Map<string, BattleTeam>(mappedTeams.map(t => [t.id, t]));
-
-    // Team battle rooms are ALWAYS permanent (no 48-hour limit)
-    const isPermanent = mode === 'team' || room.expires_at === null;
-    const mappedRoom: BattleRoom = {
-      id: room.id,
-      roomCode: room.room_code,
-      hostName: room.host_name,
-      title: typeof room.title === 'string' && room.title.trim() ? room.title.trim() : null,
-      gameId: room.game_id,
-      gameName: room.game_name,
-      mode,
-      maxPlayers: mode === 'team' ? null : (room.max_players ?? 100),
-      isPublic: mode === 'team' ? (room.is_public ?? true) : false,
-      isPermanent,
-      createdAt: room.created_at,
-      expiresAt: isPermanent ? null : room.expires_at,
-    };
-
-    const mappedScores: BattleScore[] = scoreRows
-      .filter(s => isValidGameScore(room.game_id, Number(s.score)))
-      .map(s => {
-        const teamId = typeof s.team_id === 'string' ? s.team_id : null;
-        const team = teamId ? teamMap.get(teamId) : undefined;
-        return {
-          id: Number(s.id),
-          roomId: String(s.room_id),
-          teamId,
-          teamName: team?.name ?? null,
-          teamColor: team?.color ?? null,
-          playerName: String(s.player_name),
-          score: Number(s.score),
-          createdAt: String(s.created_at),
-        };
-      });
-
-    const lowerBetter = isLowerBetter(room.game_id);
-    const sortedScores = [...mappedScores].sort((a, b) => {
-      if (a.score !== b.score) {
-        return lowerBetter ? a.score - b.score : b.score - a.score;
-      }
-      return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
-    });
-
-    const teamStandings =
-      mode === 'team' ? computeTeamStandings(mappedTeams, sortedScores, room.game_id) : [];
-
-    const now = new Date();
-    const isExpired = isPermanent
-      ? false
-      : mappedRoom.expiresAt
-        ? new Date(mappedRoom.expiresAt) < now
-        : false;
-    const playerCount = sortedScores.length;
-    const isUnlimited = mode === 'team' || mappedRoom.maxPlayers === null;
-    const isFull = !isUnlimited && playerCount >= (mappedRoom.maxPlayers ?? 100);
-
-    return {
-      ...mappedRoom,
-      scores: sortedScores,
-      teams: mappedTeams,
-      teamStandings,
-      isExpired,
-      isFull,
-      isUnlimited,
-      playerCount,
-    };
+    return await buildBattleRoomWithScores(room as Record<string, unknown>);
   } catch (err) {
     console.error('Error in fetchBattleRoom:', err);
+    return null;
+  }
+}
+
+/**
+ * Fetch a permanent team battle room by its immutable SEO slug (/teams/:slug)
+ */
+export async function fetchBattleRoomBySlug(rawSlug: string): Promise<BattleRoomWithScores | null> {
+  const normalized = rawSlug.trim().toLowerCase();
+  if (!/^[a-z0-9][a-z0-9-]{0,120}$/.test(normalized)) return null;
+
+  try {
+    const { data: room, error: roomError } = await supabase
+      .from('battle_rooms')
+      .select('*')
+      .eq('slug', normalized)
+      .maybeSingle();
+
+    if (roomError || !room) {
+      if (roomError && !isMissingSchemaError(roomError)) {
+        console.error('Room not found by slug:', roomError);
+      }
+      return null;
+    }
+
+    return await buildBattleRoomWithScores(room as Record<string, unknown>);
+  } catch (err) {
+    console.error('Error in fetchBattleRoomBySlug:', err);
     return null;
   }
 }

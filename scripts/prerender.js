@@ -113,6 +113,10 @@ async function prerender() {
   }
   const template = fs.readFileSync(templatePath, 'utf-8')
 
+  // Save a clean, un-prerendered SPA shell for dynamic Vercel SSR (/teams/:slug)
+  const spaShellPath = path.resolve(DIST, 'spa-shell.html')
+  fs.writeFileSync(spaShellPath, template, 'utf-8')
+
   // Load the SSR bundle
   const ssrEntryPath = path.resolve(DIST, 'server', 'entry-server.js')
   if (!fs.existsSync(ssrEntryPath)) {

@@ -6,11 +6,14 @@ import {
 } from 'lucide-react';
 import {
   fetchBattleRoom,
+  fetchBattleRoomBySlug,
   subscribeToBattleRoom,
   createBattleTeam,
   deleteBattleTeam,
   formatBattleScore,
   formatBattleAverage,
+  formatBattleRoomTitle,
+  getTeamBattlePath,
   isLowerBetter,
   getRoomTimeRemaining,
   BATTLE_GAME_PATHS,
@@ -46,7 +49,8 @@ function getRelativeTime(dateString: string): string {
 }
 
 export default function BattleRoomPage() {
-  const { roomCode } = useParams<{ roomCode: string }>();
+  const { roomCode, slug } = useParams<{ roomCode?: string; slug?: string }>();
+  const isTeamSlugRoute = Boolean(slug);
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -91,13 +95,19 @@ export default function BattleRoomPage() {
   const [timeRemaining, setTimeRemaining] = useState('');
 
   const loadRoom = useCallback(async () => {
-    if (!roomCode) return;
-    const data = await fetchBattleRoom(roomCode);
+    if (!slug && !roomCode) return;
+    const data = slug
+      ? await fetchBattleRoomBySlug(slug)
+      : roomCode
+        ? await fetchBattleRoom(roomCode)
+        : null;
     if (!data) {
+      setRoom(null);
       setNotFound(true);
       setLoading(false);
       return;
     }
+    setNotFound(false);
     setRoom(data);
     setTimeRemaining(getRoomTimeRemaining(data.expiresAt));
     setLoading(false);
@@ -110,9 +120,13 @@ export default function BattleRoomPage() {
         return TEAM_COLORS[data.teams.length % TEAM_COLORS.length].hex;
       });
     }
-  }, [roomCode]);
+  }, [slug, roomCode]);
 
   useEffect(() => {
+    setLoading(true);
+    setNotFound(false);
+    setSelectedTeamId('');
+    setTeamFilter('all');
     loadRoom();
   }, [loadRoom]);
 
@@ -175,7 +189,8 @@ export default function BattleRoomPage() {
       e.preventDefault();
       e.stopPropagation();
     }
-    const url = `${window.location.origin}/battle/${room?.roomCode}?team=${encodeURIComponent(teamCode)}`;
+    if (!room) return;
+    const url = `${window.location.origin}${getTeamBattlePath(room.roomCode, room.slug, teamCode)}`;
     try {
       await navigator.clipboard.writeText(url);
     } catch {
@@ -191,7 +206,9 @@ export default function BattleRoomPage() {
   };
 
   const handleCopyLink = async () => {
-    const url = window.location.href;
+    const url = room
+      ? `${window.location.origin}${getTeamBattlePath(room.roomCode, room.slug)}`
+      : window.location.href;
     try {
       await navigator.clipboard.writeText(url);
     } catch {
@@ -359,7 +376,12 @@ export default function BattleRoomPage() {
   }
 
   const isTeamMode = room.mode === 'team';
-  const displayTitle = room.title || `${room.gameName} ${isTeamMode ? 'Team Battle' : 'Battle'}`;
+  const displayTitle = formatBattleRoomTitle(
+    room.title,
+    room.gameName,
+    room.mode,
+    room.teams.map(t => t.name)
+  );
   const lowerBetter = isLowerBetter(room.gameId);
   const selectedTeam = isTeamMode ? room.teams.find(t => t.id === selectedTeamId) : undefined;
 
@@ -375,19 +397,113 @@ export default function BattleRoomPage() {
       : room.scores;
 
   const rankedTeamsCount = room.teamStandings.filter(s => s.playerCount > 0).length;
+  const activeStandings = room.teamStandings.filter(s => s.playerCount > 0 && s.averageScore !== null);
+  const leadingStanding = activeStandings[0] || null;
+  const runnerUpStanding = activeStandings[1] || null;
+  const isReactionGame = ['reaction-time', 'audio-reaction-time', 'choice-reaction-time'].includes(room.gameId);
+  const testPath = BATTLE_GAME_PATHS[room.gameId] || '/';
+
+  // Canonical + robots indexing rules:
+  // - /teams/:slug is indexable ONLY when public AND (is_featured || is_indexable).
+  // - /battle/:roomCode is always noindex, nofollow, canonicalized to /teams/:slug when indexed.
+  const isRoomQualifiedForIndex = Boolean(
+    isTeamMode && room.isPublic && (room.isFeatured || room.isIndexable)
+  );
+  const hasSlug = Boolean(room.slug && room.slug.trim());
+  const teamCanonicalUrl = hasSlug
+    ? `https://humanbenchmark.in/teams/${encodeURIComponent(room.slug!)}`
+    : isTeamSlugRoute && slug
+      ? `https://humanbenchmark.in/teams/${encodeURIComponent(slug.toLowerCase())}`
+      : `https://humanbenchmark.in/battle/${room.roomCode}`;
+  const canonicalUrl = isTeamSlugRoute
+    ? teamCanonicalUrl
+    : isRoomQualifiedForIndex && hasSlug
+      ? teamCanonicalUrl
+      : `https://humanbenchmark.in/battle/${room.roomCode}`;
+  const shouldIndex = isTeamSlugRoute && isRoomQualifiedForIndex;
+
+  const seoTitle = isTeamMode
+    ? displayTitle.toLowerCase().includes('team battle')
+      ? `${displayTitle} — Live Team Leaderboard | Human Benchmark`
+      : `${displayTitle} ${room.gameName} Battle — Live Team Leaderboard | Human Benchmark`
+    : `${displayTitle} — ${room.roomCode} | Human Benchmark`;
+
+  const matchupSummaryText = (() => {
+    if (!isTeamMode) {
+      return `Join this Human Benchmark battle room! Compete on ${room.gameName} with up to ${room.maxPlayers ?? 100} players. Your score is auto-submitted after the test.`;
+    }
+    if (leadingStanding && runnerUpStanding) {
+      return `${leadingStanding.team.name} leads ${runnerUpStanding.team.name} (${formatBattleAverage(room.gameId, leadingStanding.averageScore!)} vs ${formatBattleAverage(room.gameId, runnerUpStanding.averageScore!)}) across ${room.playerCount} players in this permanent ${room.gameName} team battle. Join free and play right away.`;
+    }
+    if (leadingStanding) {
+      return `${leadingStanding.team.name} leads with a ${formatBattleAverage(room.gameId, leadingStanding.averageScore!)} team average across ${room.playerCount} players in this permanent ${room.gameName} team battle. Pick your team and play free with no sign-up required.`;
+    }
+    return `Join ${displayTitle} — a permanent ${room.gameName} team battle with unlimited players per team. Pick or create a team and compete on the live leaderboard with no account required to play.`;
+  })();
+
+  const seoFaqs = isTeamMode
+    ? [
+        {
+          q: 'Can I join this team battle without an account?',
+          a: `Yes. Anyone can select an existing team in ${displayTitle}, enter a display name, and submit a ${room.gameName} score with no login required. An account is only required to create a new team (so only the creator can delete it).`,
+        },
+        {
+          q: 'How do I share my team code with friends or followers?',
+          a: `Click the code badge next to any team in the standings above to copy a direct invite link (?team=CODE). Anyone opening that link or pasting the team code on /teams lands directly in this room with your team pre-selected.`,
+        },
+        {
+          q: 'How are team rankings calculated and updated?',
+          a: `Teams are ranked live by their average ${room.gameName} score (${lowerBetter ? 'lower is better' : 'higher is better'}), keeping competition fair regardless of team size. New scores appear automatically in real time${isReactionGame ? ', and reaction scores under 50 ms are rejected to keep rankings authentic' : ''}.`,
+        },
+      ]
+    : [];
+
+  const seoJsonLd = isTeamMode
+    ? {
+        '@context': 'https://schema.org',
+        '@graph': [
+          {
+            '@type': 'WebPage',
+            name: seoTitle,
+            description: matchupSummaryText,
+            url: canonicalUrl,
+            isPartOf: {
+              '@type': 'WebSite',
+              name: 'Human Benchmark',
+              url: 'https://humanbenchmark.in/',
+            },
+          },
+          {
+            '@type': 'FAQPage',
+            mainEntity: seoFaqs.map(item => ({
+              '@type': 'Question',
+              name: item.q,
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: item.a,
+              },
+            })),
+          },
+        ],
+      }
+    : undefined;
 
   return (
     <>
       <SEO
-        title={`${displayTitle} — ${room.roomCode} | Human Benchmark`}
-        description={
-          isTeamMode
-            ? `Join ${displayTitle}! Pick or create a team and compete on ${room.gameName} with unlimited players and no time limit.`
-            : `Join this Human Benchmark battle room! Compete on ${room.gameName} with up to ${room.maxPlayers ?? 100} players. Your score is auto-submitted after the test.`
-        }
-        canonical={`https://humanbenchmark.in/battle/${room.roomCode}`}
+        title={seoTitle}
+        description={matchupSummaryText}
+        canonical={canonicalUrl}
+        jsonLd={seoJsonLd}
       >
-        <meta name="robots" content="noindex, nofollow" />
+        <meta
+          name="robots"
+          content={
+            shouldIndex
+              ? 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1'
+              : 'noindex, nofollow'
+          }
+        />
       </SEO>
 
       <div className={styles.page}>
@@ -1122,6 +1238,87 @@ export default function BattleRoomPage() {
               {isTeamMode ? 'Browse Global Teams' : 'Create New Battle'}
             </Link>
           </div>
+
+          {/* ── Below-the-Fold SEO Content (Team Battles) ── */}
+          {isTeamMode && (
+            <section className={styles.seoSection} aria-labelledby="team-battle-overview-heading">
+              <div className={styles.seoGrid}>
+                <article className={styles.seoCard}>
+                  <span className={styles.seoEyebrow}>Live Matchup Summary</span>
+                  <h2 id="team-battle-overview-heading" className={styles.seoHeading}>
+                    About {displayTitle}
+                  </h2>
+                  <p className={styles.seoParagraph}>
+                    {leadingStanding && runnerUpStanding ? (
+                      <>
+                        Right now, <strong>{leadingStanding.team.name}</strong> leads{' '}
+                        <strong>{runnerUpStanding.team.name}</strong> with a team average of{' '}
+                        <strong>{formatBattleAverage(room.gameId, leadingStanding.averageScore!)}</strong>{' '}
+                        versus{' '}
+                        <strong>{formatBattleAverage(room.gameId, runnerUpStanding.averageScore!)}</strong>{' '}
+                        across <strong>{room.playerCount}</strong> total participants and{' '}
+                        <strong>{room.teams.length}</strong> teams.
+                      </>
+                    ) : leadingStanding ? (
+                      <>
+                        <strong>{leadingStanding.team.name}</strong> currently leads this permanent{' '}
+                        <strong>{room.gameName}</strong> rivalry with an average score of{' '}
+                        <strong>{formatBattleAverage(room.gameId, leadingStanding.averageScore!)}</strong>{' '}
+                        from <strong>{room.playerCount}</strong> participant{room.playerCount === 1 ? '' : 's'}.
+                      </>
+                    ) : (
+                      <>
+                        This permanent <strong>{room.gameName}</strong> team battle is live forever with{' '}
+                        <strong>{room.teams.length}</strong> team{room.teams.length === 1 ? '' : 's'} and no
+                        expiration timer. Be one of the first players to put your team on the board.
+                      </>
+                    )}{' '}
+                    Unlike temporary 48-hour rooms, global team battles never expire and support unlimited
+                    players per side.
+                  </p>
+                </article>
+
+                <article className={styles.seoCard}>
+                  <span className={styles.seoEyebrow}>Scoring &amp; Fairness</span>
+                  <h2 className={styles.seoHeading}>How Rankings Work</h2>
+                  <p className={styles.seoParagraph}>
+                    Every team is ranked live by the <strong>mean (average) score</strong> of its submitted
+                    players — {lowerBetter ? 'lowest average wins' : 'highest average wins'} — so a smaller
+                    squad of sharp players can compete fairly against a massive community. Each player name
+                    can submit once per room
+                    {isReactionGame
+                      ? ', and a 50 ms minimum floor automatically blocks impossible or mistimed clicks on reaction tests'
+                      : ', and scores are validated automatically against impossible values'}
+                    .
+                  </p>
+                  <div className={styles.seoLinksRow}>
+                    <Link to={testPath} className={styles.seoLinkPill}>
+                      Practice {room.gameName} →
+                    </Link>
+                    <Link to={`/leaderboard?game=${encodeURIComponent(room.gameId)}`} className={styles.seoLinkPill}>
+                      Global {room.gameName} Leaderboard
+                    </Link>
+                    <Link to="/teams" className={styles.seoLinkPill}>
+                      All Global Teams
+                    </Link>
+                  </div>
+                </article>
+              </div>
+
+              <div className={styles.seoFaqCard}>
+                <span className={styles.seoEyebrow}>Quick Answers</span>
+                <h2 className={styles.seoHeading}>Frequently Asked Questions</h2>
+                <div className={styles.seoFaqList}>
+                  {seoFaqs.map((faq, idx) => (
+                    <div key={idx} className={styles.seoFaqItem}>
+                      <h3 className={styles.seoFaqQ}>{faq.q}</h3>
+                      <p className={styles.seoFaqA}>{faq.a}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+          )}
 
         </div>
       </div>

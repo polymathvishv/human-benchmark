@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { X, Trophy } from 'lucide-react';
 import BattleShareCard from './BattleShareCard';
 import type { BattleRoomWithScores } from '../../services/battleService';
-import { formatBattleScore, formatBattleAverage } from '../../services/battleService';
+import { formatBattleScore, formatBattleAverage, formatBattleRoomTitle } from '../../services/battleService';
 import { getBattleShareUrl } from '../../services/shareService';
 import { INVITATION_COPY } from '../../services/imageShareService';
 import ImageShareActions from './ImageShareActions';
@@ -52,8 +52,8 @@ export default function BattleShareModal({
       t.averageScore !== null ? formatBattleAverage(room.gameId, t.averageScore) : null,
   }));
 
-  const invitationText = INVITATION_COPY.battle(room.gameName, room.roomCode);
-  const shareUrl = getBattleShareUrl(room.roomCode);
+  const invitationText = INVITATION_COPY.battle(room.gameName, room.roomCode, room.slug);
+  const shareUrl = getBattleShareUrl(room.roomCode, room.slug);
 
   return (
     <div
@@ -89,7 +89,13 @@ export default function BattleShareModal({
           <div ref={cardRef}>
             <BattleShareCard
               roomCode={room.roomCode}
-              title={room.title}
+              slug={room.slug}
+              title={formatBattleRoomTitle(
+                room.title,
+                room.gameName,
+                room.mode,
+                room.teams.map(t => t.name)
+              )}
               gameName={room.gameName}
               hostName={room.hostName}
               mode={room.mode}

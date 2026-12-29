@@ -1,10 +1,12 @@
 User-agent: *
 Allow: /
+Allow: /teams/
 Disallow: /battle/*/
 
 # ── Google ────────────────────────────────────────────────────────────────────
 User-agent: Googlebot
 Allow: /
+Allow: /teams/
 Disallow: /battle/*/
 User-agent: Googlebot-Image
 Allow: /
@@ -84,5 +86,6 @@ User-agent: LinkedInBot
 Allow: /
 
 Sitemap: https://humanbenchmark.in/sitemap.xml
+Sitemap: https://humanbenchmark.in/sitemap-teams.xml
 Sitemap: https://humanbenchmark.in/llms.txt
 Sitemap: https://humanbenchmark.in/llms-full.txt

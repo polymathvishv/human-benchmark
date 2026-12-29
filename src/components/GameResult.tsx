@@ -8,7 +8,6 @@ import ShareButton from './share/ShareButton';
 import ShareModal from './share/ShareModal';
 import { useBattleAutoSubmit } from '../hooks/useBattleAutoSubmit';
 import SignUpPromptBanner from './SignUpPromptBanner';
-import ReferralResultBanner from './referral/ReferralResultBanner';
 
 interface GameResultProps {
   score: string | number;
@@ -173,9 +172,6 @@ export default function GameResult({ score, label, onRetry, icon, children, shar
 
         {/* Sign-up prompt for guest users */}
         <SignUpPromptBanner />
-
-        {/* Referral Program Banner: Get 1 Month Ad-Free */}
-        <ReferralResultBanner />
       </div>
 
       <ShareModal

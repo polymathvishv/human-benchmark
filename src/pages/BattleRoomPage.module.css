@@ -1416,3 +1416,117 @@
     font-size: 0.75rem;
   }
 }
+
+/* ── Below-the-Fold SEO Overview Section ── */
+.seoSection {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin-top: 0.5rem;
+}
+
+.seoGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.1rem;
+}
+
+.seoCard,
+.seoFaqCard {
+  background: #0f1117;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 18px;
+  padding: 1.4rem 1.5rem;
+}
+
+.seoEyebrow {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #34d399;
+  margin-bottom: 0.45rem;
+}
+
+.seoHeading {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  margin: 0 0 0.65rem;
+}
+
+.seoParagraph {
+  font-size: 0.87rem;
+  line-height: 1.65;
+  color: rgba(203, 213, 225, 0.88);
+  margin: 0;
+}
+
+.seoParagraph strong {
+  color: #f8fafc;
+}
+
+.seoLinksRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.seoLinkPill {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(52, 211, 153, 0.28);
+  padding: 0.36rem 0.75rem;
+  border-radius: 999px;
+  text-decoration: none;
+  transition: all 0.15s ease;
+}
+
+.seoLinkPill:hover {
+  background: rgba(16, 185, 129, 0.2);
+  color: #ffffff;
+}
+
+.seoFaqList {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin-top: 0.25rem;
+}
+
+.seoFaqItem {
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 12px;
+  padding: 0.95rem 1rem;
+}
+
+.seoFaqQ {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #f8fafc;
+  margin: 0 0 0.4rem;
+}
+
+.seoFaqA {
+  font-size: 0.8rem;
+  line-height: 1.55;
+  color: rgba(203, 213, 225, 0.8);
+  margin: 0;
+}
+
+@media (max-width: 768px) {
+  .seoGrid,
+  .seoFaqList {
+    grid-template-columns: 1fr;
+  }
+}

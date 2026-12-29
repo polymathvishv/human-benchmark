@@ -1,7 +1,20 @@
 {
   "outputDirectory": "dist/client",
   "cleanUrls": true,
+  "functions": {
+    "api/team-page.js": {
+      "includeFiles": "dist/spa-shell.html"
+    }
+  },
   "rewrites": [
+    {
+      "source": "/sitemap-teams.xml",
+      "destination": "/api/sitemap-teams"
+    },
+    {
+      "source": "/teams/:slug",
+      "destination": "/api/team-page?slug=:slug"
+    },
     {
       "source": "/battle/:roomCode",
       "destination": "/battle/index.html"
@@ -32,6 +45,15 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=86400, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/sitemap-teams.xml",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, s-maxage=3600, stale-while-revalidate=86400"
         }
       ]
     },

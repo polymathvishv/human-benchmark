@@ -35,7 +35,6 @@ import NotFound from './pages/NotFound';
 
 import { AuthProvider } from './context/AuthContext';
 import CookieConsent from './components/CookieConsent';
-import ReferralModal from './components/referral/ReferralModal';
 
 function App() {
   return (
@@ -48,6 +47,7 @@ function App() {
             <Route path="/" element={<Dashboard />} />
             <Route path="/leaderboard" element={<LeaderboardPage />} />
             <Route path="/teams" element={<BattlePage defaultMode="team" isTeamsHub />} />
+            <Route path="/teams/:slug" element={<BattleRoomPage />} />
             <Route path="/battle" element={<BattlePage />} />
             <Route path="/battle/:roomCode" element={<BattleRoomPage />} />
             <Route path="/reaction-time" element={<ReactionTime />} />
@@ -78,7 +78,6 @@ function App() {
         </main>
         <Footer />
         <CookieConsent />
-        <ReferralModal />
       </div>
     </AuthProvider>
   );

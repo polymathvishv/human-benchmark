@@ -20,6 +20,7 @@ export interface BattleShareCardTeamItem {
 
 interface BattleShareCardProps {
   roomCode: string;
+  slug?: string | null;
   title?: string | null;
   gameName: string;
   hostName: string;
@@ -46,6 +47,7 @@ const AVATAR_COLORS = [
 
 export default function BattleShareCard({
   roomCode,
+  slug,
   title,
   gameName,
   hostName,
@@ -194,7 +196,11 @@ export default function BattleShareCard({
 
       {/* Footer */}
       <div className={styles.cardFooter}>
-        <span className={styles.footerBrand}>humanbenchmark.in/battle/{roomCode}</span>
+        <span className={styles.footerBrand}>
+          {slug && slug.trim()
+            ? `humanbenchmark.in/teams/${slug.trim()}`
+            : `humanbenchmark.in/battle/${roomCode}`}
+        </span>
         <span className={styles.footerCta}>
           {isTeamMode ? 'Pick a team & play →' : 'Join & beat the board →'}
         </span>

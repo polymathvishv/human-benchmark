@@ -109,6 +109,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.scores;
 CREATE TABLE IF NOT EXISTS public.battle_rooms (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   room_code TEXT UNIQUE NOT NULL,          -- 8-char alphanumeric code for URL
+  slug TEXT UNIQUE,                        -- Immutable SEO slug for team battles (e.g. 'india-vs-usa-reaction-time')
   host_name TEXT NOT NULL DEFAULT 'Host',  -- Creator display name (no auth required)
   title TEXT,                              -- Optional rivalry title (e.g. 'India vs USA')
   game_id TEXT NOT NULL,                   -- Which test (e.g. 'reaction-time')
@@ -116,6 +117,8 @@ CREATE TABLE IF NOT EXISTS public.battle_rooms (
   mode TEXT NOT NULL DEFAULT 'solo' CHECK (mode IN ('solo', 'team')), -- 'solo' (max 100) or 'team' (unlimited, permanent)
   max_players INT DEFAULT 100,             -- 100 for solo rooms; NULL = unlimited for team rooms
   is_public BOOLEAN NOT NULL DEFAULT true, -- Publicly discoverable on /teams & /battle
+  is_featured BOOLEAN NOT NULL DEFAULT false, -- Official curated rivalries indexed immediately
+  is_indexable BOOLEAN NOT NULL DEFAULT false, -- Sticky one-way SEO approval flag
   created_at TIMESTAMPTZ DEFAULT timezone('utc'::text, now()) NOT NULL,
   expires_at TIMESTAMPTZ DEFAULT (timezone('utc'::text, now()) + INTERVAL '48 hours') -- NULL = never expires (team rooms)
 );
@@ -136,6 +139,9 @@ WITH CHECK (true);
 -- Index for fast room_code lookups
 CREATE INDEX IF NOT EXISTS idx_battle_rooms_code ON public.battle_rooms(room_code);
 CREATE INDEX IF NOT EXISTS idx_battle_rooms_expires ON public.battle_rooms(expires_at);
+CREATE INDEX IF NOT EXISTS idx_battle_rooms_seo_indexable
+  ON public.battle_rooms (is_public, is_featured, is_indexable)
+  WHERE mode = 'team';
 
 -- 5b. Battle Teams Table (unlimited teams per room, unlimited players per team)
 CREATE TABLE IF NOT EXISTS public.battle_teams (
@@ -257,114 +263,47 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.battle_rooms;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.battle_teams;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.battle_scores;
 
+-- Accurate SEO eligibility view (avoids PostgREST 1,000-row cap)
+CREATE OR REPLACE VIEW public.seo_eligible_team_rooms
+WITH (security_invoker = true) AS
+WITH team_counts AS (
+  SELECT
+    bs.room_id,
+    bs.team_id,
+    COUNT(*)::INT AS team_player_count
+  FROM public.battle_scores bs
+  WHERE bs.team_id IS NOT NULL
+  GROUP BY bs.room_id, bs.team_id
+),
+room_stats AS (
+  SELECT
+    br.id AS room_id,
+    br.room_code,
+    br.slug,
+    br.title,
+    br.game_id,
+    br.game_name,
+    br.is_public,
+    br.is_featured,
+    br.is_indexable,
+    br.created_at,
+    COALESCE((SELECT COUNT(*)::INT FROM public.battle_scores bs WHERE bs.room_id = br.id), 0) AS total_participants,
+    COALESCE((SELECT COUNT(*)::INT FROM public.battle_teams bt WHERE bt.room_id = br.id), 0) AS total_teams,
+    COALESCE((SELECT COUNT(*)::INT FROM team_counts tc WHERE tc.room_id = br.id AND tc.team_player_count >= 5), 0) AS active_teams_5plus
+  FROM public.battle_rooms br
+  WHERE br.mode = 'team'
+)
+SELECT
+  rs.*,
+  (
+    rs.is_public = true
+    AND rs.total_participants >= 50
+    AND rs.active_teams_5plus >= 2
+  ) AS meets_seo_threshold,
+  (
+    rs.is_public = true
+    AND (rs.is_featured = true OR rs.is_indexable = true)
+  ) AS currently_indexable
+FROM room_stats rs;
 
--- ==============================================================================
--- 7. REFERRAL PROGRAM & AD-FREE SYSTEM
--- ==============================================================================
-
--- Add referral fields to profiles table
-ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS referral_code TEXT UNIQUE;
-ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS referred_by TEXT;
-ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS referral_reward_processed BOOLEAN DEFAULT false;
-ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS referral_count INTEGER DEFAULT 0;
-ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS ad_free_until TIMESTAMPTZ DEFAULT null;
-
-CREATE INDEX IF NOT EXISTS idx_profiles_referral_code ON public.profiles(referral_code);
-
--- Update trigger function to assign referral code and capture referred_by
-CREATE OR REPLACE FUNCTION public.handle_new_user() 
-RETURNS TRIGGER AS $$
-DECLARE
-  initial_username TEXT;
-  new_referral_code TEXT;
-BEGIN
-  -- Extract username from user_metadata or fallback to User_XXXX
-  initial_username := COALESCE(
-    NULLIF(TRIM(new.raw_user_meta_data->>'username'), ''),
-    'User_' || SUBSTRING(new.id::text, 1, 6)
-  );
-
-  -- Generate 8-character uppercase alphanumeric referral code
-  new_referral_code := UPPER(SUBSTRING(MD5(RANDOM()::TEXT || new.id::TEXT) FROM 1 FOR 8));
-
-  INSERT INTO public.profiles (
-    id, 
-    username, 
-    email, 
-    avatar_color,
-    referral_code,
-    referred_by
-  )
-  VALUES (
-    new.id,
-    initial_username,
-    new.email,
-    'linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%)',
-    new_referral_code,
-    NULLIF(TRIM(new.raw_user_meta_data->>'referred_by'), '')
-  )
-  ON CONFLICT (id) DO UPDATE SET
-    referral_code = COALESCE(public.profiles.referral_code, EXCLUDED.referral_code);
-
-  RETURN NEW;
-END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
-
--- Safe database function to process referral rewards (bypasses RLS via SECURITY DEFINER)
-CREATE OR REPLACE FUNCTION public.claim_referral_reward(new_user_id UUID)
-RETURNS JSON AS $$
-DECLARE
-  v_referred_by TEXT;
-  v_processed BOOLEAN;
-  v_referrer RECORD;
-  v_now TIMESTAMPTZ := now();
-  v_new_ad_free TIMESTAMPTZ;
-  v_30_days INTERVAL := INTERVAL '30 days';
-BEGIN
-  -- Check user referral eligibility
-  SELECT referred_by, referral_reward_processed 
-  INTO v_referred_by, v_processed
-  FROM public.profiles 
-  WHERE id = new_user_id;
-
-  IF v_referred_by IS NULL OR v_processed = true THEN
-    RETURN json_build_object('success', false, 'reason', 'Not eligible or already processed');
-  END IF;
-
-  -- Mark new user as processed first
-  UPDATE public.profiles 
-  SET referral_reward_processed = true, updated_at = v_now 
-  WHERE id = new_user_id;
-
-  -- Find referrer by referral_code
-  SELECT id, referral_count, ad_free_until 
-  INTO v_referrer 
-  FROM public.profiles 
-  WHERE referral_code = v_referred_by;
-
-  IF v_referrer.id IS NULL OR v_referrer.id = new_user_id THEN
-    RETURN json_build_object('success', false, 'reason', 'Referrer not found or self-referral');
-  END IF;
-
-  -- Calculate stacked ad_free_until (+30 days)
-  IF v_referrer.ad_free_until IS NULL OR v_referrer.ad_free_until <= v_now THEN
-    v_new_ad_free := v_now + v_30_days;
-  ELSE
-    v_new_ad_free := v_referrer.ad_free_until + v_30_days;
-  END IF;
-
-  -- Update referrer
-  UPDATE public.profiles
-  SET 
-    referral_count = COALESCE(v_referrer.referral_count, 0) + 1,
-    ad_free_until = v_new_ad_free,
-    updated_at = v_now
-  WHERE id = v_referrer.id;
-
-  RETURN json_build_object(
-    'success', true, 
-    'referrer_id', v_referrer.id, 
-    'new_ad_free_until', v_new_ad_free
-  );
-END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+GRANT SELECT ON public.seo_eligible_team_rooms TO anon, authenticated;

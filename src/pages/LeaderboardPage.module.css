@@ -412,7 +412,8 @@
 /* ── Sticky User Rank Banner ── */
 .userRankBanner {
   background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
-  color: white;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  color: #ffffff;
   border-radius: 18px;
   padding: 1.25rem 2rem;
   display: flex;
@@ -432,13 +433,29 @@
 .userRankInfo h4 {
   font-size: 1.05rem;
   font-weight: 800;
+  color: #ffffff;
   margin: 0 0 0.2rem 0;
 }
 
 .userRankInfo p {
-  font-size: 0.85rem;
-  color: #94a3b8;
+  font-size: 0.875rem;
+  color: #cbd5e1;
   margin: 0;
+}
+
+.userRankBanner .playTestBtn {
+  background: #ffffff;
+  color: #0f172a;
+  font-weight: 700;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 6px 18px -4px rgba(0, 0, 0, 0.4);
+}
+
+.userRankBanner .playTestBtn:hover {
+  background: #e0f2fe;
+  color: #0f172a;
+  border-color: #bae6fd;
+  box-shadow: 0 10px 22px -6px rgba(56, 189, 248, 0.4);
 }
 
 .userRankStats {
@@ -455,7 +472,7 @@
   font-size: 0.7rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #94a3b8;
+  color: #cbd5e1;
   margin-bottom: 0.15rem;
 }
 
