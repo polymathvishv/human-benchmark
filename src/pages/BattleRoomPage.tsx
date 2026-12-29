@@ -23,6 +23,7 @@ import type { BattleRoomWithScores } from '../services/battleService';
 import { setBattleContext } from '../hooks/useBattleAutoSubmit';
 import { useAuth } from '../context/AuthContext';
 import BattleShareModal from '../components/share/BattleShareModal';
+import { buildBattleInviteMessage, getBattleShareUrl } from '../services/shareService';
 import SEO from '../components/SEO';
 import styles from './BattleRoomPage.module.css';
 
@@ -190,12 +191,25 @@ export default function BattleRoomPage() {
       e.stopPropagation();
     }
     if (!room) return;
-    const url = `${window.location.origin}${getTeamBattlePath(room.roomCode, room.slug, teamCode)}`;
+    const teamUrl = `${window.location.origin}${getTeamBattlePath(room.roomCode, room.slug, teamCode)}`;
+    const matchedTeam = room.teams.find(
+      t => (t.teamCode || '').toUpperCase() === teamCode.toUpperCase()
+    );
+    const inviteText = buildBattleInviteMessage({
+      roomCode: room.roomCode,
+      slug: room.slug,
+      mode: room.mode,
+      title: room.title,
+      gameName: room.gameName,
+      teamNames: room.teams.map(t => t.name),
+      targetTeamName: matchedTeam?.name,
+      url: teamUrl,
+    });
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(inviteText);
     } catch {
       const el = document.createElement('textarea');
-      el.value = url;
+      el.value = inviteText;
       document.body.appendChild(el);
       el.select();
       document.execCommand('copy');
@@ -206,14 +220,22 @@ export default function BattleRoomPage() {
   };
 
   const handleCopyLink = async () => {
-    const url = room
-      ? `${window.location.origin}${getTeamBattlePath(room.roomCode, room.slug)}`
+    const textToCopy = room
+      ? buildBattleInviteMessage({
+          roomCode: room.roomCode,
+          slug: room.slug,
+          mode: room.mode,
+          title: room.title,
+          gameName: room.gameName,
+          teamNames: room.teams.map(t => t.name),
+          url: getBattleShareUrl(room.roomCode, room.slug),
+        })
       : window.location.href;
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(textToCopy);
     } catch {
       const el = document.createElement('textarea');
-      el.value = url;
+      el.value = textToCopy;
       document.body.appendChild(el);
       el.select();
       document.execCommand('copy');
