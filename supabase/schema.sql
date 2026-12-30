@@ -119,6 +119,7 @@ CREATE TABLE IF NOT EXISTS public.battle_rooms (
   is_public BOOLEAN NOT NULL DEFAULT true, -- Publicly discoverable on /teams & /battle
   is_featured BOOLEAN NOT NULL DEFAULT false, -- Official curated rivalries indexed immediately
   is_indexable BOOLEAN NOT NULL DEFAULT false, -- Sticky one-way SEO approval flag
+  created_by UUID REFERENCES auth.users(id) ON DELETE SET NULL, -- Sole room admin for team rooms
   created_at TIMESTAMPTZ DEFAULT timezone('utc'::text, now()) NOT NULL,
   expires_at TIMESTAMPTZ DEFAULT (timezone('utc'::text, now()) + INTERVAL '48 hours') -- NULL = never expires (team rooms)
 );
@@ -131,14 +132,18 @@ CREATE POLICY "Battle rooms are readable by everyone"
 ON public.battle_rooms FOR SELECT
 USING (true);
 
--- Anyone can create a room (no auth required)
-CREATE POLICY "Anyone can create a battle room"
+-- Guests can create solo rooms; team rooms require an authenticated account (room admin)
+CREATE POLICY "Guests can create solo rooms and users can create team rooms"
 ON public.battle_rooms FOR INSERT
-WITH CHECK (true);
+WITH CHECK (
+  (mode = 'solo')
+  OR (mode = 'team' AND auth.uid() IS NOT NULL AND created_by = auth.uid())
+);
 
 -- Index for fast room_code lookups
 CREATE INDEX IF NOT EXISTS idx_battle_rooms_code ON public.battle_rooms(room_code);
 CREATE INDEX IF NOT EXISTS idx_battle_rooms_expires ON public.battle_rooms(expires_at);
+CREATE INDEX IF NOT EXISTS idx_battle_rooms_created_by ON public.battle_rooms(created_by);
 CREATE INDEX IF NOT EXISTS idx_battle_rooms_seo_indexable
   ON public.battle_rooms (is_public, is_featured, is_indexable)
   WHERE mode = 'team';
@@ -161,15 +166,51 @@ CREATE POLICY "Battle teams are readable by everyone"
 ON public.battle_teams FOR SELECT
 USING (true);
 
-CREATE POLICY "Authenticated users can create a battle team"
+CREATE POLICY "Only room admin can create battle teams"
 ON public.battle_teams FOR INSERT
 TO authenticated
-WITH CHECK (auth.uid() IS NOT NULL AND created_by = auth.uid());
+WITH CHECK (
+  auth.uid() IS NOT NULL
+  AND created_by = auth.uid()
+  AND EXISTS (
+    SELECT 1
+    FROM public.battle_rooms br
+    WHERE br.id = room_id
+      AND br.created_by = auth.uid()
+  )
+);
 
-CREATE POLICY "Team creators can delete their own battle teams"
+CREATE POLICY "Only room admin can edit battle teams"
+ON public.battle_teams FOR UPDATE
+TO authenticated
+USING (
+  EXISTS (
+    SELECT 1
+    FROM public.battle_rooms br
+    WHERE br.id = room_id
+      AND br.created_by = auth.uid()
+  )
+)
+WITH CHECK (
+  EXISTS (
+    SELECT 1
+    FROM public.battle_rooms br
+    WHERE br.id = room_id
+      AND br.created_by = auth.uid()
+  )
+);
+
+CREATE POLICY "Only room admin can delete battle teams"
 ON public.battle_teams FOR DELETE
 TO authenticated
-USING (auth.uid() = created_by);
+USING (
+  EXISTS (
+    SELECT 1
+    FROM public.battle_rooms br
+    WHERE br.id = room_id
+      AND br.created_by = auth.uid()
+  )
+);
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_battle_teams_room_lower_name
   ON public.battle_teams (room_id, LOWER(TRIM(name)));

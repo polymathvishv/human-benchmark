@@ -732,6 +732,49 @@
   color: #fff;
 }
 
+.adminLockedPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  color: rgba(203, 213, 225, 0.8);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 0.28rem 0.65rem;
+  border-radius: 999px;
+}
+
+.editTeamBtn {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: rgba(59, 130, 246, 0.12);
+  border: 1px solid rgba(96, 165, 250, 0.3);
+  color: #93c5fd;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.editTeamBtn:hover {
+  background: rgba(59, 130, 246, 0.26);
+  border-color: rgba(96, 165, 250, 0.55);
+  color: #fff;
+}
+
+.editTeamBar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.85rem 1.5rem;
+  background: rgba(15, 23, 42, 0.8);
+  border-top: 1px solid rgba(96, 165, 250, 0.22);
+}
+
 .confirmDeleteBar {
   display: flex;
   align-items: center;
@@ -1337,6 +1380,7 @@
 
   .standingsMetaNote,
   .standingRow,
+  .editTeamBar,
   .confirmDeleteBar,
   .filterBar {
     padding-left: 1rem;

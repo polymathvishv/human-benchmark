@@ -115,6 +115,7 @@ export interface BattleRoom {
   isFeatured: boolean;
   isIndexable: boolean;
   isPermanent: boolean;
+  createdBy: string | null;
   createdAt: string;
   expiresAt: string | null; // null means never expires (team battles)
 }
@@ -159,6 +160,7 @@ export interface GlobalTeamBattleRoom {
   gameName: string;
   isFeatured: boolean;
   isIndexable: boolean;
+  createdBy: string | null;
   playerCount: number;
   teamCount: number;
   teamStandings: BattleTeamStanding[];
@@ -175,6 +177,7 @@ export interface GlobalTopTeamEntry {
   roomCode: string;
   roomSlug: string | null;
   roomTitle: string;
+  roomCreatedBy: string | null;
   gameId: string;
   gameName: string;
   playerCount: number;
@@ -212,14 +215,22 @@ export type CreateBattleTeamResult =
   | { success: true; team: BattleTeam }
   | {
       success: false;
-      reason: 'auth_required' | 'expired' | 'invalid_name' | 'duplicate_name' | 'migration_required' | 'error';
+      reason: 'auth_required' | 'not_admin' | 'expired' | 'invalid_name' | 'duplicate_name' | 'migration_required' | 'error';
+    };
+
+export type UpdateBattleTeamResult =
+  | { success: true; team: BattleTeam }
+  | {
+      success: false;
+      reason: 'auth_required' | 'not_admin' | 'invalid_name' | 'duplicate_name' | 'migration_required' | 'error';
+      message: string;
     };
 
 export type DeleteBattleTeamResult =
   | { success: true }
   | {
       success: false;
-      reason: 'auth_required' | 'not_owner' | 'migration_required' | 'error';
+      reason: 'auth_required' | 'not_admin' | 'migration_required' | 'error';
       message: string;
     };
 
@@ -462,7 +473,7 @@ export async function createBattleRoom(
       teamSlug = await generateUniqueTeamSlug(trimmedTitle, gameId, gameName, draftNames, roomCode);
     }
 
-    // Team rooms are permanent (expires_at = null, max_players = null)
+    // Team rooms are permanent (expires_at = null, max_players = null) and owned by creator
     const insertPayload: {
       room_code: string;
       slug?: string | null;
@@ -473,6 +484,7 @@ export async function createBattleRoom(
       mode: BattleMode;
       max_players: number | null;
       is_public: boolean;
+      created_by?: string | null;
       expires_at: string | null;
     } = {
       room_code: roomCode,
@@ -484,6 +496,7 @@ export async function createBattleRoom(
       mode,
       max_players: mode === 'team' ? null : 100,
       is_public: isPublic,
+      ...(mode === 'team' && currentUserId ? { created_by: currentUserId } : {}),
       expires_at:
         mode === 'team'
           ? null
@@ -497,10 +510,10 @@ export async function createBattleRoom(
       .select('id, room_code, slug')
       .single();
 
-    // Fallback if seo_team_pages_migration.sql (slug column) hasn't run yet
+    // Fallback if seo_team_pages_migration.sql (slug column) hasn't run yet (keep created_by!)
     if (error && mode === 'team' && isMissingSchemaError(error)) {
       const msg = (error.message || '').toLowerCase();
-      if (msg.includes('slug')) {
+      if (msg.includes('slug') && !msg.includes('created_by')) {
         savedSlug = null;
         const { slug: _ignoredSlug, ...withoutSlug } = insertPayload;
         void _ignoredSlug;
@@ -512,25 +525,6 @@ export async function createBattleRoom(
         data = slugFallback.data ? { ...slugFallback.data, slug: null } : null;
         error = slugFallback.error;
       }
-    }
-
-    // Fallback if global_teams_migration.sql (title/is_public/nullable expires_at) hasn't run yet
-    if (error && mode === 'team' && (isMissingSchemaError(error) || error.code === '23502')) {
-      savedSlug = null;
-      const teamFallback = await supabase
-        .from('battle_rooms')
-        .insert({
-          room_code: roomCode,
-          host_name: hostName.trim() || 'Host',
-          game_id: gameId,
-          game_name: gameName,
-          mode: 'team',
-          max_players: null,
-        })
-        .select('id, room_code')
-        .single();
-      data = teamFallback.data ? { ...teamFallback.data, slug: null } : null;
-      error = teamFallback.error;
     }
 
     // Fallback for solo rooms if team migration hasn't run yet
@@ -556,7 +550,7 @@ export async function createBattleRoom(
           ok: false,
           error: 'migration_required',
           message:
-            'Team Battles tables are not set up yet. Please run supabase/team_battles_migration.sql and supabase/global_teams_migration.sql in your Supabase SQL Editor.',
+            'Please run supabase/room_admin_teams_migration.sql in your Supabase SQL Editor so team room admins are enforced.',
         };
       }
       console.error('Error creating battle room:', error);
@@ -632,13 +626,13 @@ export async function createBattleRoom(
 }
 
 /**
- * Create a new team inside an existing battle room (unlimited teams & players)
+ * Create a new team inside an existing battle room (ONLY the room admin is allowed; enforced by RLS)
  */
 export async function createBattleTeam(
   roomId: string,
   name: string,
   color: string,
-  currentRoom?: Pick<BattleRoomWithScores, 'isExpired' | 'teams'>
+  currentRoom?: Pick<BattleRoomWithScores, 'isExpired' | 'teams' | 'createdBy'>
 ): Promise<CreateBattleTeamResult> {
   const trimmedName = name.trim();
   if (!trimmedName || trimmedName.length > 30) {
@@ -654,10 +648,14 @@ export async function createBattleTeam(
   }
 
   try {
-    // Only authenticated Human Benchmark accounts can create a team
+    // Only the room admin (battle_rooms.created_by) can add teams
     const { data: authData } = await supabase.auth.getUser();
     if (!authData.user) {
       return { success: false, reason: 'auth_required' };
+    }
+
+    if (currentRoom && currentRoom.createdBy !== authData.user.id) {
+      return { success: false, reason: 'not_admin' };
     }
 
     const teamCode = generateCode(6);
@@ -694,7 +692,7 @@ export async function createBattleTeam(
 
     if (error || !data) {
       if (error?.code === '42501') {
-        return { success: false, reason: 'auth_required' };
+        return { success: false, reason: 'not_admin' };
       }
       if (isMissingSchemaError(error)) {
         return { success: false, reason: 'migration_required' };
@@ -717,7 +715,95 @@ export async function createBattleTeam(
 }
 
 /**
- * Delete a team (only allowed for the account that created it; enforced by RLS too)
+ * Edit an existing team's name or color (ONLY the room admin is allowed; enforced by RLS)
+ */
+export async function updateBattleTeam(
+  teamId: string,
+  updates: { name: string; color: string }
+): Promise<UpdateBattleTeamResult> {
+  const trimmedName = updates.name.trim();
+  if (!trimmedName || trimmedName.length > 30) {
+    return {
+      success: false,
+      reason: 'invalid_name',
+      message: 'Team name must be between 1 and 30 characters.',
+    };
+  }
+
+  try {
+    const { data: authData } = await supabase.auth.getUser();
+    if (!authData.user) {
+      return {
+        success: false,
+        reason: 'auth_required',
+        message: 'Please log in as the room admin to edit teams.',
+      };
+    }
+
+    const { data, error } = await supabase
+      .from('battle_teams')
+      .update({
+        name: trimmedName,
+        color: sanitizeTeamColor(updates.color),
+      })
+      .eq('id', teamId)
+      .select('id, room_id, name, color, team_code, created_by, created_at');
+
+    if (error) {
+      if (error.code === '23505') {
+        return {
+          success: false,
+          reason: 'duplicate_name',
+          message: `A team named "${trimmedName}" already exists in this room.`,
+        };
+      }
+      if (error.code === '42501') {
+        return {
+          success: false,
+          reason: 'not_admin',
+          message: 'Only the room admin can edit teams in this battle.',
+        };
+      }
+      if (isMissingSchemaError(error)) {
+        return {
+          success: false,
+          reason: 'migration_required',
+          message:
+            'Run supabase/room_admin_teams_migration.sql in your Supabase SQL Editor to enable team editing.',
+        };
+      }
+      console.error('Error updating battle team:', error);
+      return {
+        success: false,
+        reason: 'error',
+        message: 'Could not update team. Please try again.',
+      };
+    }
+
+    if (!data || data.length === 0) {
+      return {
+        success: false,
+        reason: 'not_admin',
+        message: 'Only the room admin can edit teams in this battle.',
+      };
+    }
+
+    return {
+      success: true,
+      team: mapTeamRow(data[0]),
+    };
+  } catch (err) {
+    console.error('Error in updateBattleTeam:', err);
+    return {
+      success: false,
+      reason: 'error',
+      message: 'Could not update team. Please try again.',
+    };
+  }
+}
+
+/**
+ * Delete a team (ONLY the room admin is allowed — can also remove unwanted third-party teams)
  */
 export async function deleteBattleTeam(teamId: string): Promise<DeleteBattleTeamResult> {
   try {
@@ -726,15 +812,16 @@ export async function deleteBattleTeam(teamId: string): Promise<DeleteBattleTeam
       return {
         success: false,
         reason: 'auth_required',
-        message: 'Please log in to delete a team.',
+        message: 'Please log in as the room admin to delete a team.',
       };
     }
 
+    // Do NOT filter by team.created_by — RLS enforces battle_rooms.created_by = auth.uid()
+    // so the room admin can also remove any interfering team added before this fix.
     const { data, error } = await supabase
       .from('battle_teams')
       .delete()
       .eq('id', teamId)
-      .eq('created_by', authData.user.id)
       .select('id');
 
     if (error) {
@@ -743,14 +830,14 @@ export async function deleteBattleTeam(teamId: string): Promise<DeleteBattleTeam
           success: false,
           reason: 'migration_required',
           message:
-            'Run supabase/team_auth_and_delete_migration.sql in your Supabase SQL Editor to enable team deletion.',
+            'Run supabase/room_admin_teams_migration.sql in your Supabase SQL Editor to enable admin team deletion.',
         };
       }
       if (error.code === '42501') {
         return {
           success: false,
-          reason: 'not_owner',
-          message: 'Only the creator of this team can delete it.',
+          reason: 'not_admin',
+          message: 'Only the room admin can delete teams in this battle.',
         };
       }
       console.error('Error deleting battle team:', error);
@@ -764,8 +851,8 @@ export async function deleteBattleTeam(teamId: string): Promise<DeleteBattleTeam
     if (!data || data.length === 0) {
       return {
         success: false,
-        reason: 'not_owner',
-        message: 'Only the creator of this team can delete it.',
+        reason: 'not_admin',
+        message: 'Only the room admin can delete teams in this battle.',
       };
     }
 
@@ -959,6 +1046,7 @@ export async function fetchGlobalTeamBattles(): Promise<GlobalTeamDirectory> {
       totalPlayers += roomScores.length;
 
       const roomSlug = typeof r.slug === 'string' && r.slug.trim() ? r.slug.trim() : null;
+      const roomCreatedBy = typeof r.created_by === 'string' ? r.created_by : null;
       globalRooms.push({
         id: rId,
         roomCode: String(r.room_code),
@@ -969,6 +1057,7 @@ export async function fetchGlobalTeamBattles(): Promise<GlobalTeamDirectory> {
         gameName,
         isFeatured: Boolean(r.is_featured),
         isIndexable: Boolean(r.is_indexable),
+        createdBy: roomCreatedBy,
         playerCount: roomScores.length,
         teamCount: roomTeams.length,
         teamStandings: standings,
@@ -986,6 +1075,7 @@ export async function fetchGlobalTeamBattles(): Promise<GlobalTeamDirectory> {
           roomCode: String(r.room_code),
           roomSlug,
           roomTitle,
+          roomCreatedBy,
           gameId,
           gameName,
           playerCount: st.playerCount,
@@ -1143,6 +1233,7 @@ async function buildBattleRoomWithScores(room: Record<string, unknown>): Promise
     isFeatured: Boolean(room.is_featured),
     isIndexable: Boolean(room.is_indexable),
     isPermanent,
+    createdBy: typeof room.created_by === 'string' ? room.created_by : null,
     createdAt: String(room.created_at),
     expiresAt: isPermanent ? null : expiresAtRaw,
   };

@@ -2,13 +2,14 @@ import { useState, useEffect, useCallback } from 'react';
 import { useParams, useLocation, useSearchParams, Link, useNavigate } from 'react-router-dom';
 import {
   Swords, Copy, Check, Play, Loader2, Trophy, Clock, ArrowRight, Share2,
-  Shield, Plus, Users, Infinity as InfinityIcon, X, Lock, Trash2, UserPlus, LogIn
+  Shield, Plus, Users, Infinity as InfinityIcon, X, Lock, Trash2, Pencil
 } from 'lucide-react';
 import {
   fetchBattleRoom,
   fetchBattleRoomBySlug,
   subscribeToBattleRoom,
   createBattleTeam,
+  updateBattleTeam,
   deleteBattleTeam,
   formatBattleScore,
   formatBattleAverage,
@@ -76,7 +77,13 @@ export default function BattleRoomPage() {
   const [creatingTeam, setCreatingTeam] = useState(false);
   const [teamError, setTeamError] = useState('');
 
-  // Inline delete-team state (creator only)
+  // Inline edit-team state (room admin only)
+  const [editingTeamId, setEditingTeamId] = useState<string | null>(null);
+  const [editTeamName, setEditTeamName] = useState('');
+  const [editTeamColor, setEditTeamColor] = useState<string>(TEAM_COLORS[0].hex);
+  const [savingTeamEdit, setSavingTeamEdit] = useState(false);
+
+  // Inline delete-team state (room admin only)
   const [confirmDeleteTeamId, setConfirmDeleteTeamId] = useState<string | null>(null);
   const [deletingTeamId, setDeletingTeamId] = useState<string | null>(null);
   const [deleteTeamError, setDeleteTeamError] = useState('');
@@ -131,12 +138,19 @@ export default function BattleRoomPage() {
     loadRoom();
   }, [loadRoom]);
 
-  // If a team room has no teams yet, auto-open the inline team creator
+  // If a team room has no teams yet, auto-open the inline team creator ONLY for the room admin
   useEffect(() => {
-    if (room && room.mode === 'team' && room.teams.length === 0 && !room.isExpired) {
+    if (
+      room &&
+      room.mode === 'team' &&
+      room.teams.length === 0 &&
+      !room.isExpired &&
+      user &&
+      room.createdBy === user.id
+    ) {
       setShowCreateTeam(true);
     }
-  }, [room]);
+  }, [room, user]);
 
   // Subscribe to realtime updates (scores + teams)
   useEffect(() => {
@@ -248,8 +262,12 @@ export default function BattleRoomPage() {
   const handleCreateTeam = async () => {
     if (!room) return;
     if (!user) {
-      setTeamError('You need a free Human Benchmark account to create a team.');
-      openAuthModal('signup');
+      setTeamError('Please log in as the room admin to add teams.');
+      openAuthModal('login');
+      return;
+    }
+    if (room.createdBy !== user.id) {
+      setTeamError('Only the room admin can add teams in this battle.');
       return;
     }
 
@@ -267,16 +285,17 @@ export default function BattleRoomPage() {
 
     if (!result.success) {
       if (result.reason === 'auth_required') {
-        setTeamError('You need a free Human Benchmark account to create a team.');
-        openAuthModal('signup');
+        setTeamError('Please log in as the room admin to add teams.');
+        openAuthModal('login');
         return;
       }
       const messages: Record<string, string> = {
+        not_admin: 'Only the room admin can add teams in this battle.',
         expired: 'This battle room has expired.',
         invalid_name: 'Team name must be between 1 and 30 characters.',
         duplicate_name: `A team named "${trimmed}" already exists in this room.`,
         migration_required:
-          'Team creator policies are not set up in Supabase yet. Run supabase/team_auth_and_delete_migration.sql first.',
+          'Room admin policies are not set up in Supabase yet. Run supabase/room_admin_teams_migration.sql first.',
         error: 'Could not create team. Please try again.',
       };
       setTeamError(messages[result.reason] || 'Could not create team. Please try again.');
@@ -287,6 +306,47 @@ export default function BattleRoomPage() {
     setSelectedTeamId(result.team.id);
     setShowCreateTeam(false);
     setNameError('');
+    await loadRoom();
+  };
+
+  const handleStartEditTeam = (team: { id: string; name: string; color: string }) => {
+    setDeleteTeamError('');
+    setConfirmDeleteTeamId(null);
+    if (editingTeamId === team.id) {
+      setEditingTeamId(null);
+      return;
+    }
+    setEditingTeamId(team.id);
+    setEditTeamName(team.name);
+    setEditTeamColor(team.color);
+  };
+
+  const handleSaveEditTeam = async (teamId: string) => {
+    if (!room) return;
+    const trimmed = editTeamName.trim();
+    if (!trimmed) {
+      setDeleteTeamError('Team name cannot be empty.');
+      return;
+    }
+    if (room.teams.some(t => t.id !== teamId && t.name.trim().toLowerCase() === trimmed.toLowerCase())) {
+      setDeleteTeamError(`A team named "${trimmed}" already exists in this room.`);
+      return;
+    }
+
+    setSavingTeamEdit(true);
+    setDeleteTeamError('');
+    const result = await updateBattleTeam(teamId, { name: trimmed, color: editTeamColor });
+    setSavingTeamEdit(false);
+
+    if (!result.success) {
+      setDeleteTeamError(result.message);
+      if (result.reason === 'auth_required') {
+        openAuthModal('login');
+      }
+      return;
+    }
+
+    setEditingTeamId(null);
     await loadRoom();
   };
 
@@ -305,6 +365,7 @@ export default function BattleRoomPage() {
     }
 
     setConfirmDeleteTeamId(null);
+    if (editingTeamId === teamId) setEditingTeamId(null);
     if (selectedTeamId === teamId) setSelectedTeamId('');
     if (teamFilter === teamId) setTeamFilter('all');
     await loadRoom();
@@ -323,10 +384,15 @@ export default function BattleRoomPage() {
       : undefined;
 
     if (isTeamMode && !selectedTeam) {
+      const canManage = Boolean(user && room.createdBy && room.createdBy === user.id);
       setNameError(
         room.teams.length === 0
-          ? 'Create a team first so you can play for it!'
-          : 'Please choose your team above (or create a new team) before playing.'
+          ? canManage
+            ? 'Add a team first so players can join it!'
+            : 'No teams are ready yet. The room admin needs to add teams first.'
+          : canManage
+            ? 'Please choose your team above (or add a new team) before playing.'
+            : 'Please choose your team above before playing.'
       );
       return;
     }
@@ -419,6 +485,7 @@ export default function BattleRoomPage() {
       : room.scores;
 
   const rankedTeamsCount = room.teamStandings.filter(s => s.playerCount > 0).length;
+  const isRoomAdmin = Boolean(isTeamMode && user && room.createdBy && room.createdBy === user.id);
   const activeStandings = room.teamStandings.filter(s => s.playerCount > 0 && s.averageScore !== null);
   const leadingStanding = activeStandings[0] || null;
   const runnerUpStanding = activeStandings[1] || null;
@@ -467,7 +534,7 @@ export default function BattleRoomPage() {
     ? [
         {
           q: 'Can I join this team battle without an account?',
-          a: `Yes. Anyone can select an existing team in ${displayTitle}, enter a display name, and submit a ${room.gameName} score with no login required. An account is only required to create a new team (so only the creator can delete it).`,
+          a: `Yes. Anyone can select an existing team in ${displayTitle}, enter a display name, and submit a ${room.gameName} score with no login required. Only the room admin who created this battle can add, edit, or delete teams.`,
         },
         {
           q: 'How do I share my team code with friends or followers?',
@@ -560,6 +627,12 @@ export default function BattleRoomPage() {
                   <span className={styles.tag}>
                     Hosted by {room.hostName}
                   </span>
+                  {isRoomAdmin && (
+                    <span className={`${styles.tag} ${styles.tagBlue}`}>
+                      <Lock size={11} />
+                      You are Admin
+                    </span>
+                  )}
                   {isTeamMode ? (
                     <span className={`${styles.tag} ${styles.tagGreen}`}>
                       <InfinityIcon size={12} />
@@ -612,9 +685,15 @@ export default function BattleRoomPage() {
                 </h2>
                 <p className={styles.submitSubtitle}>
                   {isTeamMode ? (
-                    <>
-                      Choose your team (or create a new one — <strong>unlimited players</strong> per team), enter your name, and click <strong>Play {room.gameName}</strong>.
-                    </>
+                    isRoomAdmin ? (
+                      <>
+                        Choose a team (or add/edit teams below — <strong>unlimited players</strong> per team), enter your name, and click <strong>Play {room.gameName}</strong>.
+                      </>
+                    ) : (
+                      <>
+                        Pick your team below (<strong>unlimited players</strong> per team), enter your name, and click <strong>Play {room.gameName}</strong>. No account required to play!
+                      </>
+                    )
                   ) : (
                     <>
                       Enter your name below, then click <strong>Play {room.gameName}</strong>.
@@ -623,117 +702,93 @@ export default function BattleRoomPage() {
                   )}
                 </p>
 
-                {/* Team Picker & Inline Team Creator (Team Mode Only) */}
+                {/* Team Picker & Admin-Only Team Creator (Team Mode Only) */}
                 {isTeamMode && (
                   <div className={styles.teamSection}>
                     <div className={styles.teamSectionHeader}>
                       <span className={styles.fieldLabel}>
                         1. Choose your team {room.teams.length > 0 && `(${room.teams.length})`}
                       </span>
-                      <button
-                        type="button"
-                        className={styles.toggleCreateTeamBtn}
-                        onClick={() => {
-                          setShowCreateTeam(prev => !prev);
-                          setTeamError('');
-                        }}
-                      >
-                        {showCreateTeam ? (
-                          <>
-                            <X size={13} />
-                            Cancel
-                          </>
-                        ) : (
-                          <>
-                            <Plus size={13} />
-                            Create New Team
-                          </>
-                        )}
-                      </button>
+                      {isRoomAdmin ? (
+                        <button
+                          type="button"
+                          className={styles.toggleCreateTeamBtn}
+                          onClick={() => {
+                            setShowCreateTeam(prev => !prev);
+                            setTeamError('');
+                          }}
+                        >
+                          {showCreateTeam ? (
+                            <>
+                              <X size={13} />
+                              Cancel
+                            </>
+                          ) : (
+                            <>
+                              <Plus size={13} />
+                              Add New Team
+                            </>
+                          )}
+                        </button>
+                      ) : (
+                        <span
+                          className={styles.adminLockedPill}
+                          title="Only the room creator (admin) can add, edit, or delete teams."
+                        >
+                          <Lock size={11} />
+                          Admin-managed teams
+                        </span>
+                      )}
                     </div>
 
-                    {/* Inline Team Creator (Account required to make a team) */}
-                    {showCreateTeam && (
-                      user ? (
-                        <div className={styles.createTeamPanel}>
-                          <div className={styles.createTeamRow}>
-                            <input
-                              type="text"
-                              className={styles.fieldInput}
-                              placeholder="Enter new team name (e.g. Lightning Squad)"
-                              maxLength={30}
-                              value={newTeamName}
-                              onChange={e => { setNewTeamName(e.target.value); setTeamError(''); }}
-                              onKeyDown={e => e.key === 'Enter' && handleCreateTeam()}
-                            />
+                    {/* Inline Team Creator (Room Admin ONLY) */}
+                    {isRoomAdmin && showCreateTeam && (
+                      <div className={styles.createTeamPanel}>
+                        <div className={styles.createTeamRow}>
+                          <input
+                            type="text"
+                            className={styles.fieldInput}
+                            placeholder="Enter new team name (e.g. Lightning Squad)"
+                            maxLength={30}
+                            value={newTeamName}
+                            onChange={e => { setNewTeamName(e.target.value); setTeamError(''); }}
+                            onKeyDown={e => e.key === 'Enter' && handleCreateTeam()}
+                          />
+                          <button
+                            type="button"
+                            className={styles.createTeamSubmitBtn}
+                            onClick={handleCreateTeam}
+                            disabled={creatingTeam}
+                          >
+                            {creatingTeam ? 'Adding…' : 'Add & Select'}
+                          </button>
+                        </div>
+
+                        <div className={styles.swatchRow}>
+                          <span className={styles.swatchLabel}>Color:</span>
+                          {TEAM_COLORS.map(c => (
                             <button
+                              key={c.id}
                               type="button"
-                              className={styles.createTeamSubmitBtn}
-                              onClick={handleCreateTeam}
-                              disabled={creatingTeam}
-                            >
-                              {creatingTeam ? 'Creating…' : 'Create & Select'}
-                            </button>
-                          </div>
-
-                          <div className={styles.swatchRow}>
-                            <span className={styles.swatchLabel}>Color:</span>
-                            {TEAM_COLORS.map(c => (
-                              <button
-                                key={c.id}
-                                type="button"
-                                className={`${styles.colorSwatch} ${
-                                  newTeamColor.toLowerCase() === c.hex.toLowerCase()
-                                    ? styles.colorSwatchActive
-                                    : ''
-                                }`}
-                                style={{ backgroundColor: c.hex }}
-                                onClick={() => setNewTeamColor(c.hex)}
-                                title={c.label}
-                                aria-label={`Select color ${c.label}`}
-                              />
-                            ))}
-                          </div>
-
-                          {teamError && (
-                            <p className={`${styles.submitMsg} ${styles.submitMsgError}`} style={{ textAlign: 'left', marginTop: '0.2rem' }}>
-                              {teamError}
-                            </p>
-                          )}
+                              className={`${styles.colorSwatch} ${
+                                newTeamColor.toLowerCase() === c.hex.toLowerCase()
+                                  ? styles.colorSwatchActive
+                                  : ''
+                              }`}
+                              style={{ backgroundColor: c.hex }}
+                              onClick={() => setNewTeamColor(c.hex)}
+                              title={c.label}
+                              aria-label={`Select color ${c.label}`}
+                            />
+                          ))}
                         </div>
-                      ) : (
-                        <div className={styles.authGatePanel}>
-                          <div className={styles.authGateIcon}>
-                            <Lock size={16} />
-                          </div>
-                          <div className={styles.authGateBody}>
-                            <p className={styles.authGateTitle}>
-                              Account required to create a team
-                            </p>
-                            <p className={styles.authGateText}>
-                              You need a free Human Benchmark account to make a team — and only you will be able to delete it later. Players without an account can still join any existing team below!
-                            </p>
-                            <div className={styles.authGateActions}>
-                              <button
-                                type="button"
-                                className={styles.authGatePrimaryBtn}
-                                onClick={() => openAuthModal('signup')}
-                              >
-                                <UserPlus size={14} />
-                                Create Free Account
-                              </button>
-                              <button
-                                type="button"
-                                className={styles.authGateSecondaryBtn}
-                                onClick={() => openAuthModal('login')}
-                              >
-                                <LogIn size={14} />
-                                Log In
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      )
+
+                        {teamError && (
+                          <p className={`${styles.submitMsg} ${styles.submitMsgError}`} style={{ textAlign: 'left', marginTop: '0.2rem' }}>
+                            {teamError}
+                          </p>
+                        )}
+                      </div>
                     )}
 
                     {/* Team Selection Cards */}
@@ -783,7 +838,9 @@ export default function BattleRoomPage() {
                     ) : (
                       !showCreateTeam && (
                         <p className={styles.noTeamsText}>
-                          No teams yet — create the first team above to get started!
+                          {isRoomAdmin
+                            ? 'No teams yet — add the first team above to get started!'
+                            : 'No teams have been added yet. The room admin can add teams here.'}
                         </p>
                       )
                     )}
@@ -852,7 +909,7 @@ export default function BattleRoomPage() {
                   ✨ <strong style={{ color: '#34d399' }}>How it works:</strong>{' '}
                   {isTeamMode ? (
                     <>
-                      Select or create your team, click Play, and finish the {room.gameName} test.
+                      Pick your team, click Play, and finish the {room.gameName} test.
                       Your score is automatically added to your team&apos;s average and the live player board!
                     </>
                   ) : (
@@ -938,7 +995,9 @@ export default function BattleRoomPage() {
                   <Shield size={36} style={{ opacity: 0.25, margin: '0 auto 0.75rem', display: 'block' }} />
                   <p>No teams created yet.</p>
                   <p style={{ marginTop: '0.35rem', fontSize: '0.8rem', opacity: 0.6 }}>
-                    Create the first team above and invite unlimited players to join!
+                    {isRoomAdmin
+                      ? 'Add the first team above and invite unlimited players to join!'
+                      : 'The room admin has not added teams yet.'}
                   </p>
                 </div>
               ) : (
@@ -957,10 +1016,8 @@ export default function BattleRoomPage() {
                     const hasScores = standing.playerCount > 0 && standing.averageScore !== null;
                     const rank = idx + 1;
                     const isWinner = hasScores && rank === 1;
-                    const isOwner = Boolean(
-                      user && standing.team.createdBy && standing.team.createdBy === user.id
-                    );
                     const isConfirming = confirmDeleteTeamId === standing.team.id;
+                    const isEditing = editingTeamId === standing.team.id;
                     const isDeleting = deletingTeamId === standing.team.id;
                     const rankEmoji = !hasScores
                       ? '—'
@@ -1000,9 +1057,6 @@ export default function BattleRoomPage() {
                                   {isWinner && rankedTeamsCount >= 2 && (
                                     <span className={styles.leadingBadge}>Leading</span>
                                   )}
-                                  {isOwner && (
-                                    <span className={styles.creatorBadge}>Yours</span>
-                                  )}
                                 </div>
                                 <div className={styles.standingSub}>
                                   <span>
@@ -1031,7 +1085,7 @@ export default function BattleRoomPage() {
                             </div>
                           </button>
 
-                          {(standing.team.teamCode || isOwner) && (
+                          {(standing.team.teamCode || isRoomAdmin) && (
                             <div className={styles.standingActions}>
                               {standing.team.teamCode && (
                                 <button
@@ -1044,25 +1098,90 @@ export default function BattleRoomPage() {
                                   {copiedTeamCode === standing.team.teamCode ? 'Copied' : standing.team.teamCode}
                                 </button>
                               )}
-                              {isOwner && (
-                                <button
-                                  type="button"
-                                  className={styles.deleteTeamBtn}
-                                  onClick={() => {
-                                    setDeleteTeamError('');
-                                    setConfirmDeleteTeamId(isConfirming ? null : standing.team.id);
-                                  }}
-                                  title={`Delete ${standing.team.name}`}
-                                  aria-label={`Delete team ${standing.team.name}`}
-                                >
-                                  <Trash2 size={13} />
-                                </button>
+                              {isRoomAdmin && (
+                                <>
+                                  <button
+                                    type="button"
+                                    className={styles.editTeamBtn}
+                                    onClick={() => handleStartEditTeam(standing.team)}
+                                    title={`Edit ${standing.team.name}`}
+                                    aria-label={`Edit team ${standing.team.name}`}
+                                  >
+                                    <Pencil size={12} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className={styles.deleteTeamBtn}
+                                    onClick={() => {
+                                      setDeleteTeamError('');
+                                      setEditingTeamId(null);
+                                      setConfirmDeleteTeamId(isConfirming ? null : standing.team.id);
+                                    }}
+                                    title={`Delete ${standing.team.name}`}
+                                    aria-label={`Delete team ${standing.team.name}`}
+                                  >
+                                    <Trash2 size={13} />
+                                  </button>
+                                </>
                               )}
                             </div>
                           )}
                         </div>
 
-                        {isConfirming && (
+                        {isRoomAdmin && isEditing && (
+                          <div className={styles.editTeamBar}>
+                            <div className={styles.createTeamRow}>
+                              <input
+                                type="text"
+                                className={styles.fieldInput}
+                                value={editTeamName}
+                                maxLength={30}
+                                onChange={e => {
+                                  setEditTeamName(e.target.value);
+                                  setDeleteTeamError('');
+                                }}
+                                onKeyDown={e => e.key === 'Enter' && handleSaveEditTeam(standing.team.id)}
+                                placeholder="Team name"
+                              />
+                              <button
+                                type="button"
+                                className={styles.createTeamSubmitBtn}
+                                onClick={() => handleSaveEditTeam(standing.team.id)}
+                                disabled={savingTeamEdit}
+                              >
+                                {savingTeamEdit ? 'Saving…' : 'Save'}
+                              </button>
+                              <button
+                                type="button"
+                                className={styles.cancelDeleteBtn}
+                                onClick={() => setEditingTeamId(null)}
+                                disabled={savingTeamEdit}
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                            <div className={styles.swatchRow}>
+                              <span className={styles.swatchLabel}>Color:</span>
+                              {TEAM_COLORS.map(c => (
+                                <button
+                                  key={c.id}
+                                  type="button"
+                                  className={`${styles.colorSwatch} ${
+                                    editTeamColor.toLowerCase() === c.hex.toLowerCase()
+                                      ? styles.colorSwatchActive
+                                      : ''
+                                  }`}
+                                  style={{ backgroundColor: c.hex }}
+                                  onClick={() => setEditTeamColor(c.hex)}
+                                  title={c.label}
+                                  aria-label={`Select color ${c.label}`}
+                                />
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {isRoomAdmin && isConfirming && (
                           <div className={styles.confirmDeleteBar}>
                             <span className={styles.confirmDeleteText}>
                               Delete <strong>{standing.team.name}</strong>? Existing player scores will remain in All Players.

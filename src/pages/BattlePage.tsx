@@ -84,8 +84,8 @@ const HOW_IT_WORKS = [
   },
   {
     n: 3,
-    title: 'Join & play — no account needed',
-    desc: 'Anyone can join an existing team and play without logging in. Only creating a team requires a free Human Benchmark account, and only its creator can delete it.',
+    title: 'Join & play — room admin controls teams',
+    desc: 'Anyone can join an existing team and play without logging in. Only the room creator (admin) can add, edit, or delete teams — no third party can interfere.',
   },
   {
     n: 4,
@@ -661,7 +661,9 @@ export default function BattlePage({ defaultMode = 'team', isTeamsHub = false }:
                   const rank = idx + 1;
                   const rankBadge = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `#${rank}`;
                   const joinUrl = getTeamBattlePath(team.roomCode, team.roomSlug, team.teamCode);
-                  const isOwner = Boolean(user && team.createdBy && team.createdBy === user.id);
+                  const isOwner = Boolean(
+                    user && team.roomCreatedBy && team.roomCreatedBy === user.id
+                  );
                   const isConfirming = confirmDeleteTeamId === team.teamId;
                   const isDeleting = deletingTeamId === team.teamId;
 
@@ -1106,8 +1108,8 @@ export default function BattlePage({ defaultMode = 'team', isTeamsHub = false }:
                 },
                 {
                   icon: <Lock size={18} color="#93c5fd" />,
-                  title: 'Account to create · Guest to play',
-                  desc: 'Only logged-in users can create a team, and only a team’s creator can delete it. Anyone can join & play without an account.',
+                  title: 'Room admin controls teams',
+                  desc: 'Only the creator (admin) of a Team Battle can add, edit, or delete teams — no third party can interfere. Anyone can join & play without an account.',
                 },
                 {
                   icon: <Trophy size={18} color="#34d399" />,
