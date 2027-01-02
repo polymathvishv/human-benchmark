@@ -3,6 +3,8 @@ import { isValidGameScore } from './scoreService';
 
 export type BattleMode = 'solo' | 'team';
 
+export const MIN_TEAMS_PER_BATTLE = 2;
+
 export interface BattleTeamColor {
   id: string;
   label: string;
@@ -209,7 +211,7 @@ export interface CreateBattleRoomOptions {
 
 export type CreateBattleRoomResult =
   | { ok: true; roomCode: string; roomId: string; slug?: string | null; teamWarning?: string }
-  | { ok: false; error: 'auth_required' | 'migration_required' | 'error'; message: string };
+  | { ok: false; error: 'auth_required' | 'teams_required' | 'migration_required' | 'error'; message: string };
 
 export type CreateBattleTeamResult =
   | { success: true; team: BattleTeam }
@@ -230,7 +232,7 @@ export type DeleteBattleTeamResult =
   | { success: true }
   | {
       success: false;
-      reason: 'auth_required' | 'not_admin' | 'migration_required' | 'error';
+      reason: 'auth_required' | 'not_admin' | 'min_teams' | 'migration_required' | 'error';
       message: string;
     };
 
@@ -439,6 +441,13 @@ export async function createBattleRoom(
   try {
     // Only authenticated Human Benchmark accounts can create a team battle room / teams
     let currentUserId: string | null = null;
+    const preparedTeams: Array<{
+      name: string;
+      color: string;
+      team_code: string;
+      created_by: string;
+    }> = [];
+
     if (mode === 'team') {
       const { data: authData } = await supabase.auth.getUser();
       if (!authData.user) {
@@ -449,6 +458,43 @@ export async function createBattleRoom(
         };
       }
       currentUserId = authData.user.id;
+
+      // Require at least 2 unique, non-empty teams BEFORE creating the room
+      const seen = new Set<string>();
+      for (const draft of options.initialTeams || []) {
+        const trimmedName = draft.name.trim();
+        if (!trimmedName) continue;
+        if (trimmedName.length > 30) {
+          return {
+            ok: false,
+            error: 'teams_required',
+            message: `Team name "${trimmedName}" must be 30 characters or less.`,
+          };
+        }
+        const lower = trimmedName.toLowerCase();
+        if (seen.has(lower)) {
+          return {
+            ok: false,
+            error: 'teams_required',
+            message: `Duplicate team name "${trimmedName}". Please give each team a unique name.`,
+          };
+        }
+        seen.add(lower);
+        preparedTeams.push({
+          name: trimmedName,
+          color: sanitizeTeamColor(draft.color),
+          team_code: generateCode(6),
+          created_by: currentUserId,
+        });
+      }
+
+      if (preparedTeams.length < MIN_TEAMS_PER_BATTLE) {
+        return {
+          ok: false,
+          error: 'teams_required',
+          message: `Please create at least ${MIN_TEAMS_PER_BATTLE} unique teams to start a team battle.`,
+        };
+      }
     }
 
     let roomCode = generateCode(8);
@@ -469,8 +515,13 @@ export async function createBattleRoom(
     // Generate immutable SEO slug once at creation for team battles
     let teamSlug: string | null = null;
     if (mode === 'team') {
-      const draftNames = (options.initialTeams || []).map(t => t.name);
-      teamSlug = await generateUniqueTeamSlug(trimmedTitle, gameId, gameName, draftNames, roomCode);
+      teamSlug = await generateUniqueTeamSlug(
+        trimmedTitle,
+        gameId,
+        gameName,
+        preparedTeams.map(t => t.name),
+        roomCode
+      );
     }
 
     // Team rooms are permanent (expires_at = null, max_players = null) and owned by creator
@@ -557,58 +608,37 @@ export async function createBattleRoom(
       return { ok: false, error: 'error', message: 'Something went wrong. Please try again.' };
     }
 
-    // Insert initial teams (deduped case-insensitively) with unique shareable team_code + creator ID
+    // Insert validated initial teams with unique shareable team_code + creator ID
     let teamWarning: string | undefined;
-    if (mode === 'team' && currentUserId && options.initialTeams && options.initialTeams.length > 0) {
-      const seen = new Set<string>();
-      const validTeams: Array<{
-        room_id: string;
-        name: string;
-        color: string;
-        team_code: string;
-        created_by: string;
-      }> = [];
+    if (mode === 'team' && preparedTeams.length > 0) {
+      const validTeams = preparedTeams.map(team => ({
+        room_id: data.id,
+        ...team,
+      }));
 
-      for (const draft of options.initialTeams) {
-        const trimmedName = draft.name.trim().slice(0, 30);
-        if (!trimmedName) continue;
-        const lower = trimmedName.toLowerCase();
-        if (seen.has(lower)) continue;
-        seen.add(lower);
-        validTeams.push({
-          room_id: data.id,
-          name: trimmedName,
-          color: sanitizeTeamColor(draft.color),
-          team_code: generateCode(6),
-          created_by: currentUserId,
-        });
+      let { error: teamsError } = await supabase.from('battle_teams').insert(validTeams);
+
+      // Fallback if team_code column hasn't been migrated yet (but keep created_by!)
+      if (teamsError && isMissingSchemaError(teamsError)) {
+        const msg = (teamsError.message || '').toLowerCase();
+        if (msg.includes('team_code') && !msg.includes('created_by')) {
+          const retryTeams = await supabase.from('battle_teams').insert(
+            validTeams.map(({ room_id, name, color, created_by }) => ({
+              room_id,
+              name,
+              color,
+              created_by,
+            }))
+          );
+          teamsError = retryTeams.error;
+        }
       }
 
-      if (validTeams.length > 0) {
-        let { error: teamsError } = await supabase.from('battle_teams').insert(validTeams);
-
-        // Fallback if team_code column hasn't been migrated yet (but keep created_by!)
-        if (teamsError && isMissingSchemaError(teamsError)) {
-          const msg = (teamsError.message || '').toLowerCase();
-          if (msg.includes('team_code') && !msg.includes('created_by')) {
-            const retryTeams = await supabase.from('battle_teams').insert(
-              validTeams.map(({ room_id, name, color, created_by }) => ({
-                room_id,
-                name,
-                color,
-                created_by,
-              }))
-            );
-            teamsError = retryTeams.error;
-          }
-        }
-
-        if (teamsError) {
-          console.error('Error creating initial battle teams:', teamsError);
-          teamWarning = isMissingSchemaError(teamsError)
-            ? 'Room created, but initial teams require running supabase/team_auth_and_delete_migration.sql in your Supabase SQL Editor.'
-            : 'Room created, but initial teams could not be saved. You can create them inside the room.';
-        }
+      if (teamsError) {
+        console.error('Error creating initial battle teams:', teamsError);
+        teamWarning = isMissingSchemaError(teamsError)
+          ? 'Room created, but initial teams require running supabase/team_auth_and_delete_migration.sql in your Supabase SQL Editor.'
+          : 'Room created, but initial teams could not be saved. You can create them inside the room.';
       }
     }
 
@@ -814,6 +844,46 @@ export async function deleteBattleTeam(teamId: string): Promise<DeleteBattleTeam
         reason: 'auth_required',
         message: 'Please log in as the room admin to delete a team.',
       };
+    }
+
+    // Keep at least MIN_TEAMS_PER_BATTLE teams in any team battle room
+    const { data: teamRow, error: teamLookupError } = await supabase
+      .from('battle_teams')
+      .select('room_id')
+      .eq('id', teamId)
+      .maybeSingle();
+
+    if (teamLookupError) {
+      console.error('Error checking team room before delete:', teamLookupError);
+      return {
+        success: false,
+        reason: 'error',
+        message: 'Could not verify team count. Please try again.',
+      };
+    }
+
+    if (teamRow?.room_id) {
+      const { count, error: countError } = await supabase
+        .from('battle_teams')
+        .select('id', { count: 'exact', head: true })
+        .eq('room_id', teamRow.room_id);
+
+      if (countError) {
+        console.error('Error counting teams before delete:', countError);
+        return {
+          success: false,
+          reason: 'error',
+          message: 'Could not verify team count. Please try again.',
+        };
+      }
+
+      if (count !== null && count <= MIN_TEAMS_PER_BATTLE) {
+        return {
+          success: false,
+          reason: 'min_teams',
+          message: `A team battle must keep at least ${MIN_TEAMS_PER_BATTLE} teams. Edit this team instead, or add another team first.`,
+        };
+      }
     }
 
     // Do NOT filter by team.created_by — RLS enforces battle_rooms.created_by = auth.uid()
@@ -1361,6 +1431,9 @@ export async function submitBattleScore(
     if (nameExists) return { success: false, reason: 'duplicate_name' };
 
     if (currentRoom.mode === 'team') {
+      if (currentRoom.teams.length < MIN_TEAMS_PER_BATTLE) {
+        return { success: false, reason: 'team_required' };
+      }
       if (!teamId) return { success: false, reason: 'team_required' };
       const teamExists = currentRoom.teams.some(t => t.id === teamId);
       if (!teamExists) return { success: false, reason: 'invalid_team' };

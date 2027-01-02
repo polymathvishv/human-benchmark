@@ -18,6 +18,7 @@ import {
   isLowerBetter,
   getRoomTimeRemaining,
   BATTLE_GAME_PATHS,
+  MIN_TEAMS_PER_BATTLE,
   TEAM_COLORS,
 } from '../services/battleService';
 import type { BattleRoomWithScores } from '../services/battleService';
@@ -138,12 +139,12 @@ export default function BattleRoomPage() {
     loadRoom();
   }, [loadRoom]);
 
-  // If a team room has no teams yet, auto-open the inline team creator ONLY for the room admin
+  // If a team room has fewer than 2 teams, auto-open the inline team creator ONLY for the room admin
   useEffect(() => {
     if (
       room &&
       room.mode === 'team' &&
-      room.teams.length === 0 &&
+      room.teams.length < MIN_TEAMS_PER_BATTLE &&
       !room.isExpired &&
       user &&
       room.createdBy === user.id
@@ -383,16 +384,22 @@ export default function BattleRoomPage() {
       ? room.teams.find(t => t.id === selectedTeamId)
       : undefined;
 
+    if (isTeamMode && room.teams.length < MIN_TEAMS_PER_BATTLE) {
+      const canManage = Boolean(user && room.createdBy && room.createdBy === user.id);
+      setNameError(
+        canManage
+          ? `Add at least ${MIN_TEAMS_PER_BATTLE} teams before playing this team battle.`
+          : `At least ${MIN_TEAMS_PER_BATTLE} teams are needed before this battle can start. Waiting for the room admin to add teams.`
+      );
+      return;
+    }
+
     if (isTeamMode && !selectedTeam) {
       const canManage = Boolean(user && room.createdBy && room.createdBy === user.id);
       setNameError(
-        room.teams.length === 0
-          ? canManage
-            ? 'Add a team first so players can join it!'
-            : 'No teams are ready yet. The room admin needs to add teams first.'
-          : canManage
-            ? 'Please choose your team above (or add a new team) before playing.'
-            : 'Please choose your team above before playing.'
+        canManage
+          ? 'Please choose your team above (or add a new team) before playing.'
+          : 'Please choose your team above before playing.'
       );
       return;
     }
@@ -1113,6 +1120,14 @@ export default function BattleRoomPage() {
                                     type="button"
                                     className={styles.deleteTeamBtn}
                                     onClick={() => {
+                                      if (room.teams.length <= MIN_TEAMS_PER_BATTLE) {
+                                        setEditingTeamId(null);
+                                        setConfirmDeleteTeamId(null);
+                                        setDeleteTeamError(
+                                          `A team battle must keep at least ${MIN_TEAMS_PER_BATTLE} teams. Edit this team instead, or add another team first.`
+                                        );
+                                        return;
+                                      }
                                       setDeleteTeamError('');
                                       setEditingTeamId(null);
                                       setConfirmDeleteTeamId(isConfirming ? null : standing.team.id);

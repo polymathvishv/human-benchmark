@@ -15,6 +15,7 @@ import {
   lookupBattleOrTeamByCode,
   formatBattleAverage,
   getTeamBattlePath,
+  MIN_TEAMS_PER_BATTLE,
   TEAM_COLORS,
   type BattleMode,
   type BattleTeamDraft,
@@ -232,7 +233,9 @@ export default function BattlePage({ defaultMode = 'team', isTeamsHub = false }:
   };
 
   const handleRemoveTeamDraft = (index: number) => {
-    setTeamDrafts(prev => (prev.length > 1 ? prev.filter((_, i) => i !== index) : prev));
+    setTeamDrafts(prev =>
+      prev.length > MIN_TEAMS_PER_BATTLE ? prev.filter((_, i) => i !== index) : prev
+    );
     setOpenColorPickerIdx(prev => (prev === index ? null : prev !== null && prev > index ? prev - 1 : prev));
   };
 
@@ -262,12 +265,21 @@ export default function BattlePage({ defaultMode = 'team', isTeamsHub = false }:
       const nonEmptyNames = teamDrafts.map(t => t.name.trim()).filter(Boolean);
       const lowerSet = new Set<string>();
       for (const name of nonEmptyNames) {
+        if (name.length > 30) {
+          setError(`Team name "${name}" must be 30 characters or less.`);
+          return;
+        }
         const lower = name.toLowerCase();
         if (lowerSet.has(lower)) {
           setError(`Duplicate team name "${name}". Please give each team a unique name.`);
           return;
         }
         lowerSet.add(lower);
+      }
+
+      if (nonEmptyNames.length < MIN_TEAMS_PER_BATTLE) {
+        setError(`Please create at least ${MIN_TEAMS_PER_BATTLE} teams to start a team battle.`);
+        return;
       }
     }
 
@@ -571,7 +583,7 @@ export default function BattlePage({ defaultMode = 'team', isTeamsHub = false }:
 
                     <div className={styles.roomCardTeams}>
                       {room.teamStandings.length === 0 ? (
-                        <span className={styles.roomNoTeams}>No teams yet — be the first to create one!</span>
+                        <span className={styles.roomNoTeams}>No teams yet — room admin can add teams.</span>
                       ) : (
                         room.teamStandings.slice(0, 3).map(st => (
                           <div key={st.team.id} className={styles.roomTeamPreviewRow}>
@@ -754,6 +766,14 @@ export default function BattlePage({ defaultMode = 'team', isTeamsHub = false }:
                               type="button"
                               className={styles.cardDeleteIconBtn}
                               onClick={() => {
+                                const parentRoom = directory?.rooms.find(r => r.id === team.roomId);
+                                if (parentRoom && parentRoom.teamCount <= MIN_TEAMS_PER_BATTLE) {
+                                  setDirActionError(
+                                    `A team battle must keep at least ${MIN_TEAMS_PER_BATTLE} teams. Open the room to edit this team, or add another team first.`
+                                  );
+                                  setConfirmDeleteTeamId(null);
+                                  return;
+                                }
                                 setDirActionError('');
                                 setConfirmDeleteTeamId(team.teamId);
                               }}
@@ -917,7 +937,7 @@ export default function BattlePage({ defaultMode = 'team', isTeamsHub = false }:
                     <div className={styles.teamsBuilder}>
                       <div className={styles.teamsBuilderHeader}>
                         <label className={styles.formLabel} style={{ marginBottom: 0 }}>
-                          Create teams (optional)
+                          Create teams (min {MIN_TEAMS_PER_BATTLE} required)
                         </label>
                         <span className={styles.unlimitedHint}>
                           <InfinityIcon size={11} /> Unlimited players · No expiry
@@ -945,13 +965,20 @@ export default function BattlePage({ defaultMode = 'team', isTeamsHub = false }:
                                 <input
                                   type="text"
                                   className={styles.teamNameInput}
-                                  placeholder={idx === 0 ? 'e.g. India' : idx === 1 ? 'e.g. USA' : `Team ${idx + 1} name`}
+                                  placeholder={
+                                    idx === 0
+                                      ? 'Team 1 name (e.g. India)'
+                                      : idx === 1
+                                        ? 'Team 2 name (e.g. USA)'
+                                        : `Team ${idx + 1} name`
+                                  }
+                                  aria-required={idx < MIN_TEAMS_PER_BATTLE}
                                   maxLength={30}
                                   value={draft.name}
                                   onChange={e => handleTeamNameChange(idx, e.target.value)}
                                   onKeyDown={e => e.key === 'Enter' && handleCreate()}
                                 />
-                                {teamDrafts.length > 1 && (
+                                {teamDrafts.length > MIN_TEAMS_PER_BATTLE && (
                                   <button
                                     type="button"
                                     className={styles.removeTeamBtn}
@@ -1001,6 +1028,10 @@ export default function BattlePage({ defaultMode = 'team', isTeamsHub = false }:
                         <Plus size={14} />
                         Add Another Team
                       </button>
+
+                      <p className={styles.teamsHelperText}>
+                        At least {MIN_TEAMS_PER_BATTLE} unique teams are required to launch a team battle. You can add more teams anytime.
+                      </p>
 
                       {/* Public Directory Toggle */}
                       <label className={styles.publicToggleRow}>
@@ -1094,7 +1125,7 @@ export default function BattlePage({ defaultMode = 'team', isTeamsHub = false }:
                 {
                   icon: <Shield size={18} color="#60a5fa" />,
                   title: 'Teams: Unlimited players',
-                  desc: 'Create unlimited teams with unlimited members per team, ranked fairly by average score.',
+                  desc: 'Start with at least 2 teams and add unlimited teams or members per team, ranked fairly by average score.',
                 },
                 {
                   icon: <Globe size={18} color="#34d399" />,
